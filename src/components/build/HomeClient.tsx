@@ -5,6 +5,7 @@ import Card from "@/components/ui/Card";
 import Spinner from "@/components/ui/Spinner";
 import { isAbortError, useLatestRequest } from "@/lib/use-latest-request";
 import PresetChips from "./PresetChips";
+import LastSearchChip from "./LastSearchChip";
 import BuildForm from "./BuildForm";
 import AiSearchBar from "./AiSearchBar";
 import IntentConfirm, { type IntentParsed } from "./IntentConfirm";
@@ -187,6 +188,13 @@ export default function HomeClient({
       {/* the two fast paths (type it / pick a ready-made build) sit together
           above the divider; the manual form is below it */}
       <div className="max-w-[680px] mx-auto mt-4">
+        <LastSearchChip
+          names={{ ...gameNames, ...tierNames, ...Object.fromEntries((apps ?? []).map((a) => [a.id, a.nameFa])) }}
+          onRestore={(v) => {
+            setValues(v);
+            document.getElementById("build-form")?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+          }}
+        />
         <PresetChips onSelect={setValues} />
       </div>
 

@@ -43,3 +43,6 @@ export const BuildQuerySchema = z.preprocess((sp) => {
   // (the page then shows the normal results with a notice, not an error)
   parts: z.unknown().transform((v) => parsePartsParam(v)),
 }));
+
+/** A parsed /build query (budget in MILLIONS). */
+export type BuildQuery = z.output<typeof BuildQuerySchema>;

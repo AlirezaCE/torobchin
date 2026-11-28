@@ -1,7 +1,9 @@
 import Link from "next/link";
 import ProductImage from "./ProductImage";
+import PriceChangeBadge from "./PriceChangeBadge";
 import { faParts } from "@/lib/fa/parts";
 import { formatToman, toFaDigits } from "@/lib/format";
+import { change30View } from "@/lib/price-change";
 import type { ProductCardData } from "@/lib/view-types";
 
 /** `maxPerf` = the strongest perfIndex in the list on screen: the «قدرت نسبی»
@@ -22,6 +24,7 @@ export default function ProductCard({
       : null;
   const manyShops = product.offerCount >= 2;
   const offerTitle = product.offerTitle?.trim();
+  const change = change30View(product.change30Pct);
   return (
     <Link href={`/part/${product.id}`} className="flex flex-col bg-surface rounded-lg p-[5px] pb-3 h-full">
       <ProductImage src={product.imageUrl} alt={product.name} category={product.category} size="md" />
@@ -49,6 +52,11 @@ export default function ProductCard({
           {manyShops && faParts.from}
           {formatToman(product.priceToman)}
         </p>
+        {change && (
+          <p className="mt-1">
+            <PriceChangeBadge view={change} compact />
+          </p>
+        )}
         {manyShops && (
           <p className="text-[13px] leading-5 text-muted truncate">{faParts.inShops(toFaDigits(product.offerCount))}</p>
         )}

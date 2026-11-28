@@ -40,7 +40,7 @@ export default function BuildFilters({
   const lowestRam = filters.ram[0] ?? 16;
 
   return (
-    <aside aria-label={faBuild.filters.title} className="md:sticky md:top-4 bg-surface rounded-lg">
+    <aside aria-label={faBuild.filters.title} className="md:sticky md:top-4 bg-surface rounded-lg print:hidden">
       {/* phones: toggle; md+: plain title */}
       <button
         type="button"

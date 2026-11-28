@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import Container from "@/components/layout/Container";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import Button from "@/components/ui/Button";
 import PartsListing from "@/components/parts/FilterSidebar";
 import ProductCard from "@/components/parts/ProductCard";
+import PartsLoading from "@/components/parts/PartsLoading";
+import RecentlyViewed from "@/components/parts/RecentlyViewed";
 import { SHARED_REVALIDATE_S, fetchJson } from "@/lib/api";
 import type { FilterOptions, PartsResult } from "@/lib/view-types";
 import { faBrand, faCategories } from "@/lib/fa/common";
@@ -37,6 +40,9 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
   };
 }
 
+// The category is validated BEFORE anything suspends and there is no route
+// loading.tsx (it would flush a 200 shell first): an unknown category answers a
+// real 404. The skeleton is the Suspense fallback around the data part.
 export default async function PartsPage({
   params,
   searchParams,
@@ -46,6 +52,24 @@ export default async function PartsPage({
 }) {
   const { category } = await params;
   if (!isCategory(category)) notFound();
+  return (
+    <Container>
+      <Breadcrumbs
+        items={[
+          { label: faBrand, href: "/" },
+          { label: faParts.crumb, href: "/parts/gpu" },
+          { label: faCategories[category] ?? category },
+        ]}
+      />
+      <Suspense fallback={<PartsLoading />}>
+        <PartsContent category={category} searchParams={searchParams} />
+      </Suspense>
+      <div className="h-8" />
+    </Container>
+  );
+}
+
+async function PartsContent({ category, searchParams }: { category: string; searchParams: Promise<SP> }) {
   const sp = await searchParams;
   // Build the querystring exactly as parsePartsQuery saw it: first value if
   // array, skip empty strings.
@@ -84,14 +108,7 @@ export default async function PartsPage({
   const maxPerf = perfs.length > 0 ? Math.max(...perfs) : null;
 
   return (
-    <Container>
-      <Breadcrumbs
-        items={[
-          { label: faBrand, href: "/" },
-          { label: faParts.crumb, href: "/parts/gpu" },
-          { label: faCategories[category] ?? category },
-        ]}
-      />
+    <>
       <div className="flex items-baseline gap-3">
         <h1 className="text-xl font-bold text-ink">{faParts.listTitle(faCategories[category] ?? category)}</h1>
         <span className="text-[13px] text-muted">{faParts.count(toFaDigits(result.total))}</span>
@@ -139,7 +156,7 @@ export default async function PartsPage({
           </div>
         )}
       </PartsListing>
-      <div className="h-8" />
-    </Container>
+      <RecentlyViewed />
+    </>
   );
 }

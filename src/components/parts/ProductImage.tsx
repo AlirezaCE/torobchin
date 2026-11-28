@@ -8,12 +8,14 @@ import CategoryIcon from "@/components/ui/CategoryIcon";
 import { isOptimizableImage } from "@/lib/image-hosts";
 
 const BOX = {
+  sm: "w-14 h-14",
   md: "h-[176px]",
   lg: "w-[280px] h-[280px]",
 } as const;
 
 // rendered width of the tile: 4 / 2 grid columns on listings, fixed 280px on the part page
 const SIZES = {
+  sm: "56px",
   md: "(min-width: 768px) 260px, 50vw",
   lg: "280px",
 } as const;
@@ -28,7 +30,7 @@ export default function ProductImage({
   src: string | null;
   alt: string;
   category: string;
-  size: "md" | "lg";
+  size: "sm" | "md" | "lg";
   /** above-the-fold hero (part page): preload instead of lazy-loading */
   priority?: boolean;
 }) {

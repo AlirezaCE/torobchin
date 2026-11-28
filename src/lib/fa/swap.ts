@@ -28,6 +28,23 @@ export const faSwap = {
   choose: "انتخاب",
   chooseAria: (name: string) => `انتخاب ${name}`,
   navigating: "در حال ساخت سیستم جدید…",
+  /** why a part set was refused (400 reason), with and without the part */
+  reasons: {
+    unknown: "یکی از قطعه‌ها دیگر در فهرست نیست",
+    unknownPart: (c: string) => `قطعهٔ ${c} دیگر در فهرست نیست`,
+    unpriced: "قطعهٔ انتخابی دیگر قیمت ندارد",
+    unpricedPart: (c: string) => `قطعهٔ ${c} دیگر قیمت ندارد`,
+    unusable: "قطعهٔ انتخابی برای ساخت این سیستم قابل استفاده نیست",
+    unusablePart: (c: string) => `قطعهٔ ${c} برای ساخت این سیستم قابل استفاده نیست`,
+    missing: "یکی از قطعه‌های لازم سیستم انتخاب نشده است",
+    missingPart: (c: string) => `قطعهٔ ${c} برای این سیستم لازم است`,
+    belowLimits: "قطعهٔ انتخابی به حداقل نیاز انتخاب‌های تو نمی‌رسد",
+    belowLimitsPart: (c: string) => `قطعهٔ ${c} به حداقل نیاز انتخاب‌های تو نمی‌رسد`,
+    incompatible: "قطعهٔ انتخابی با بقیهٔ قطعه‌ها سازگار نیست",
+    incompatiblePart: (c: string) => `قطعهٔ ${c} با بقیهٔ قطعه‌ها سازگار نیست`,
+    incompatibleBoard: (c: string) => `${c} با مادربرد فعلی سازگار نیست`,
+    refresh: "صفحه را تازه کن",
+  },
   excludedTitle: "نمایش داده نشده:",
   excluded: {
     platform: (n: string) => `${n} مورد با مادربرد یا رم سازگار نیست`,

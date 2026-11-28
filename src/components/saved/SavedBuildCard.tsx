@@ -1,11 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Badge, { type BadgeVariant } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { faBuild } from "@/lib/fa/build";
 import { faSaved } from "@/lib/fa/saved";
 import { faUpgrade } from "@/lib/fa/upgrade";
 import { formatToman, relativeTimeFa, toFaDigits } from "@/lib/format";
+import { goneText, plainBuildHref, todayText, type RepriceResult } from "@/lib/reprice";
+import type { RepriceState } from "@/lib/use-reprice";
 import type { SavedBuild } from "@/lib/saved-builds";
 
 const CARD_VARIANT: Record<string, BadgeVariant> = { value: "value", best: "best", stretch: "stretch", target: "target" };
@@ -28,6 +31,8 @@ export default function SavedBuildCard({
   showCompare,
   onToggleCompare,
   onRemove,
+  today,
+  todayState,
 }: {
   build: SavedBuild;
   selected: boolean;
@@ -35,6 +40,9 @@ export default function SavedBuildCard({
   showCompare: boolean;
   onToggleCompare: () => void;
   onRemove: () => void;
+  /** today's re-priced total (or why there is none); undefined = not checked */
+  today?: RepriceResult;
+  todayState?: RepriceState;
 }) {
   const name = `${build.title} — ${build.summary}`;
   const checkboxId = `cmp-${build.id}`;
@@ -74,7 +82,10 @@ export default function SavedBuildCard({
         )}
       </div>
 
-      <p className="text-xl font-bold text-ink">{formatToman(build.totalToman)}</p>
+      <div>
+        <p className="text-xl font-bold text-ink">{formatToman(build.totalToman)}</p>
+        <TodayLine build={build} today={today} state={todayState} />
+      </div>
 
       {(build.perGame.length > 0 || build.perApp.length > 0) && (
         <ul className="flex flex-col gap-1 bg-subtle rounded-md px-3 py-2 text-sm">
@@ -124,5 +135,36 @@ export default function SavedBuildCard({
         </Button>
       </div>
     </article>
+  );
+}
+
+/** «امروز: X تومان — N میلیون ارزان‌تر از روز ذخیره», or why today's price is
+ *  missing. The status text sits in a polite live region that is always there. */
+function TodayLine({ build, today, state }: { build: SavedBuild; today?: RepriceResult; state?: RepriceState }) {
+  let body: ReactNode = null;
+  if (today?.kind === "ok") {
+    const v = todayText(build.totalToman, today.totalToman);
+    const tone = v.tone === "cheaper" ? "text-ok-ink" : v.tone === "pricier" ? "text-warn-ink" : "text-muted";
+    body = <p className={`text-[13px] leading-5 font-bold ${tone}`}>{v.text}</p>;
+  } else if (today?.kind === "gone") {
+    body = (
+      <div className="flex flex-col items-start gap-1.5 mt-1">
+        <p className="text-[13px] leading-5 font-bold text-warn-ink">{goneText(today)}</p>
+        <Button variant="outline" href={plainBuildHref(build)}>
+          {faSaved.today.openWithout}
+        </Button>
+      </div>
+    );
+  } else if (state === "loading") {
+    body = <p className="text-[13px] leading-5 text-muted">{faSaved.today.loading}</p>;
+  } else if (state === "rate-limited") {
+    body = <p className="text-[13px] leading-5 text-muted">{faSaved.today.rateLimited}</p>;
+  } else if (state === "failed") {
+    body = <p className="text-[13px] leading-5 text-muted">{faSaved.today.failed}</p>;
+  }
+  return (
+    <div role="status" aria-live="polite" className="min-h-0">
+      {body}
+    </div>
   );
 }

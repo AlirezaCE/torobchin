@@ -33,7 +33,7 @@ export default function Header() {
   const linkClass = (href: string): string =>
     `inline-flex items-center pointer-coarse:min-h-11 ${isActive(href, pathname) ? "text-sm text-brand font-bold" : "text-sm text-ink hover:text-brand"}`;
   return (
-    <header className="bg-surface border-b border-divider">
+    <header className="print:hidden bg-surface border-b border-divider">
       <Container>
         <div className="flex items-center justify-between h-14">
           <Link href="/" className="flex items-center gap-2">

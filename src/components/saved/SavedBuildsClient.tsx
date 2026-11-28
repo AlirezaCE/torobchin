@@ -5,7 +5,11 @@ import { usePathname, useSearchParams } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import SavedBuildCard from "./SavedBuildCard";
-import CompareTable from "./CompareTable";
+import CompareTable, { type CompareColumn } from "./CompareTable";
+import { copyText } from "@/lib/clipboard";
+import { savedCompareHref, todayColumn } from "@/lib/reprice";
+import { useReprice } from "@/lib/use-reprice";
+import { faBuild } from "@/lib/fa/build";
 import { faSaved } from "@/lib/fa/saved";
 import { toFaDigits } from "@/lib/format";
 import { MAX_COMPARE } from "@/lib/saved-builds";
@@ -28,6 +32,19 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
   const compareIds = parseCompare(compareParam);
   const compareBuilds = compareIds.flatMap((id) => builds.filter((b) => b.id === id));
   const showCompare = compareBuilds.length >= 2;
+  // today's prices (sequential, max 6 without a click, cached 10 min)
+  const reprice = useReprice(builds, hydrated && available);
+  const compareColumns: CompareColumn[] = compareBuilds.map((b) => ({ kind: "build", build: b }));
+  const compareToday = compareBuilds.map((b) => todayColumn(b, reprice.results[b.id]));
+  const shareHref = showCompare ? savedCompareHref(compareBuilds) : null;
+  const [linkStatus, setLinkStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const copyCompareLink = (): void => {
+    if (!shareHref) return;
+    void copyText(new URL(shareHref, window.location.origin).href).then((ok) => {
+      setLinkStatus(ok ? "copied" : "failed");
+      window.setTimeout(() => setLinkStatus("idle"), ok ? 2000 : 5000);
+    });
+  };
 
   // checkbox selection; null = follow the URL (shared ?compare= link)
   const [picked, setPicked] = useState<string[] | null>(null);
@@ -96,11 +113,21 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
   }
 
   const canCompare = selected.length >= 2 && selected.length <= MAX_COMPARE;
+  const showCheck = reprice.remaining > 0;
   const missing = compareIds.length > compareBuilds.length;
 
   return (
     <div className="flex flex-col gap-4">
       {live}
+
+      {showCheck && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-surface rounded-lg px-4 py-3">
+          <p className="text-sm text-muted">{faSaved.today.checkHint}</p>
+          <Button variant="neutral" disabled={reprice.loading} onClick={reprice.checkAll}>
+            {reprice.loading ? faSaved.today.checking : faSaved.today.check}
+          </Button>
+        </div>
+      )}
 
       {builds.length >= 2 && (
         <div className="flex flex-wrap items-center justify-between gap-3 bg-surface rounded-lg px-4 py-3">
@@ -125,7 +152,20 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
       {showCompare && (
         <section ref={tableRef} className="scroll-mt-4">
           <CompareTable
-            builds={compareBuilds}
+            columns={compareColumns}
+            today={compareToday}
+            actions={
+              shareHref && (
+                <span className="flex flex-wrap items-center gap-2">
+                  <Button variant="neutral" onClick={copyCompareLink}>
+                    {faSaved.shareCompare}
+                  </Button>
+                  <span role="status" className={`text-[13px] font-bold ${linkStatus === "failed" ? "text-danger-ink" : "text-ok-ink"}`}>
+                    {linkStatus === "copied" ? faSaved.shareCompareCopied : linkStatus === "failed" ? faBuild.copyFailed : ""}
+                  </span>
+                </span>
+              )
+            }
             onClose={() => {
               setPicked(null);
               goCompare([]);
@@ -144,6 +184,8 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
               showCompare={builds.length >= 2}
               onToggleCompare={() => toggle(b.id)}
               onRemove={() => remove(b.id)}
+              today={reprice.results[b.id]}
+              todayState={reprice.states[b.id]}
             />
           </li>
         ))}

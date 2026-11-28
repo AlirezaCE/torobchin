@@ -5,10 +5,12 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import AdminLogin from "./AdminLogin";
 import MatchForm from "./MatchForm";
+import PriceRunsSection from "./PriceRunsSection";
 import { ApiError, fetchJson } from "@/lib/api";
 import { ADMIN_COOKIE, adminToken, verifyAdminSession } from "@/lib/admin-auth";
 import { faAdmin } from "@/lib/fa/admin";
 import { formatToman, toFaDigits } from "@/lib/format";
+import { RUNS_PAGE_SIZE, parseRunsOffset, type PriceHealth, type PriceRunsPage } from "@/lib/price-runs";
 
 export const dynamic = "force-dynamic";
 
@@ -38,16 +40,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   let rows: Row[];
   let unknownGames: UnknownGameRow[] = [];
+  let health: PriceHealth | null = null;
+  let runs: PriceRunsPage | null = null;
+  const runsOffset = parseRunsOffset(sp.runs);
   try {
     // server-to-server call: the token goes in a header, never in the URL
-    const [unmatched, unknown] = await Promise.all([
+    const [unmatched, unknown, healthData, runsData] = await Promise.all([
       fetchJson<{ rows: Row[] }>("/api/admin/unmatched", {
         headers: { "x-admin-token": token },
       }),
       fetchJson<{ rows: UnknownGameRow[] }>("/api/admin/unknown-games", {
         headers: { "x-admin-token": token },
       }).catch(() => ({ rows: [] as UnknownGameRow[] })),
+      // the price section is secondary: a failure there must not hide the page
+      fetchJson<PriceHealth>("/api/health").catch(() => null),
+      fetchJson<PriceRunsPage>(`/api/admin/price-runs?offset=${runsOffset}&limit=${RUNS_PAGE_SIZE}`, {
+        headers: { "x-admin-token": token },
+      }).catch(() => null),
     ]);
+    health = healthData;
+    runs = runsData;
     rows = unmatched.rows;
     unknownGames = unknown.rows;
   } catch (err) {
@@ -88,6 +100,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           ))}
         </div>
       )}
+
+      <PriceRunsSection health={health} runs={runs} />
 
       <div className="mt-8">
         <h2 className="text-lg font-bold text-ink mb-1">{faAdmin.unknownGamesTitle}</h2>

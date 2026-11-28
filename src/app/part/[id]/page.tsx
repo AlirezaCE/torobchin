@@ -7,6 +7,9 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
+import RecentPartTracker from "@/components/parts/RecentPartTracker";
+import RecentlyViewed from "@/components/parts/RecentlyViewed";
+import PriceChangeBadge from "@/components/parts/PriceChangeBadge";
 import OffersTable from "@/components/parts/OffersTable";
 import ProductImage from "@/components/parts/ProductImage";
 import PriceHistoryChart from "@/components/parts/PriceHistoryChart";
@@ -19,6 +22,7 @@ import { faBrand, faCategories, faErrors } from "@/lib/fa/common";
 import { faPart } from "@/lib/fa/part";
 import { faParts } from "@/lib/fa/parts";
 import { formatToman, toFaDigits } from "@/lib/format";
+import { priceChangeView } from "@/lib/price-change";
 import { absoluteUrl } from "@/lib/site";
 
 type Params = { id: string };
@@ -106,6 +110,7 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
   const single = offers.length === 1 && cheapest !== null;
   const listingTitle = cheapest?.title?.trim() || "";
   const badgeTexts = buildBadgeTexts(product);
+  const change = priceChangeView(detail.priceChange);
 
   return (
     <Container>
@@ -155,6 +160,7 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
                 <div className="flex flex-wrap items-center gap-2">
                   {!single && <Badge variant="cheapest">{faPart.cheapest}</Badge>}
                   <span className="text-xl font-bold text-ink">{formatToman(cheapest.priceToman)}</span>
+                  {change && <PriceChangeBadge view={change} />}
                 </div>
                 {single ? (
                   <div className="flex flex-col gap-1">
@@ -203,7 +209,7 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
       </Card>
 
       {gameFps && (
-        <Card className="mt-6 mb-8">
+        <Card className="mt-6">
           <SectionTitle>{faPart.fpsTitle}</SectionTitle>
           <GameFpsTable
             rows={gameFps}
@@ -211,6 +217,18 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
           />
         </Card>
       )}
+
+      <RecentPartTracker
+        part={{
+          id: product.id,
+          name: product.name,
+          category: product.category,
+          imageUrl: product.imageUrl,
+          priceToman: cheapest?.priceToman ?? null,
+        }}
+      />
+      <RecentlyViewed currentId={product.id} />
+      <div className="h-8" />
     </Container>
   );
 }

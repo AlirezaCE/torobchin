@@ -74,7 +74,7 @@ export default function PartsList({
   return (
     <div>
       {oneShop && <p className="text-[13px] text-muted -mt-2 mb-1">{faBuild.partsSource(oneShop)}</p>}
-      <ul ref={listRef}>
+      <ul ref={listRef} data-testid="parts-list">
         {parts.map((part) => {
           const name = displayName(part);
           const category = faCategories[part.category] ?? part.category;
@@ -112,6 +112,10 @@ export default function PartsList({
                     {withCpu && faSwap.withCpu}
                   </p>
                 )}
+                {/* printed page: the buy link as text after the name */}
+                <p className="hidden print:block text-[10pt] leading-4 break-all" dir="ltr">
+                  {part.url}
+                </p>
                 {(part.warranty || part.isEstimated || (part.category === "gpu" && part.lengthEstimated)) && (
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                     {part.warranty && <Badge variant="warranty">{truncate(part.warranty, 40)}</Badge>}
@@ -125,7 +129,7 @@ export default function PartsList({
               <p className="row-start-1 col-start-2 lg:col-start-4 text-sm font-bold text-ink text-end whitespace-nowrap">
                 {formatToman(part.priceToman)}
               </p>
-              <div className="row-start-2 col-start-2 lg:contents justify-self-end flex items-center gap-1">
+              <div className="row-start-2 col-start-2 lg:contents justify-self-end flex items-center gap-1 print:hidden">
                 <div className="lg:col-start-5 lg:row-start-1 lg:justify-self-end">
                   {swappable && (
                     <Button
@@ -161,7 +165,7 @@ export default function PartsList({
       {/* phones: the total stays in view while the list is on screen */}
       <div
         aria-hidden="true"
-        className={`md:hidden fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-transform ${
+        className={`md:hidden print:hidden fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-line px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-transform ${
           listOn && !totalOn ? "translate-y-0" : "translate-y-full"
         }`}
       >

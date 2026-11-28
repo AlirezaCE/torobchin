@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -63,7 +64,15 @@ export default function UpgradeResult({
           <div key={part.productId} className="flex items-center justify-between gap-2 py-2 border-b border-divider">
             <div className="min-w-0">
               <p className="text-[13px] text-muted">{faCategories[part.category] ?? part.category}</p>
-              <p className="text-sm text-ink truncate" dir="auto">{part.name}</p>
+              {/* productId is a catalogue product: its page has offers, price history and specs */}
+              <Link
+                href={`/part/${encodeURIComponent(part.productId)}`}
+                className="block text-sm text-ink truncate hover:text-brand hover:underline"
+                dir="auto"
+                title={part.name}
+              >
+                {part.name}
+              </Link>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-sm font-bold text-ink">{formatToman(part.priceToman)}</span>

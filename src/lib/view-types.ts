@@ -167,7 +167,10 @@ export type ProductCardData = {
   perfIndex: number | null;
   imageUrl: string | null;
   /** the shop's own listing title of the best offer (newer backends only) */
-  offerTitle?: string;
+  offerTitle?: string | null;
+  /** price change over the last 30 days in percent, 1 decimal (negative =
+   *  cheaper now); null/absent = unknown or too little history */
+  change30Pct?: number | null;
 };
 
 export type PartsResult = {
@@ -205,7 +208,13 @@ export type HistoryPoint = { date: string; minPrice: number };
 export type SpecRow = { key: string; value: string };
 export type GameFpsRow = { gameId: string; nameFa: string; fps: Record<Res, number> };
 
+/** Cheapest in-stock price `fromToman` days ago vs now; pct negative = cheaper now. */
+export type PriceChangeWindow = { fromToman: number; pct: number };
+export type PriceChange = { d7: PriceChangeWindow | null; d30: PriceChangeWindow | null };
+
 export type PartDetail = {
+  /** absent on older backends */
+  priceChange?: PriceChange | null;
   product: CatalogProduct;
   offers: OfferRowData[];
   history: HistoryPoint[];
@@ -412,6 +421,9 @@ export type AlternativesResponse = {
   /** parts not listed, by reason: platform | psu | case | cooler | request */
   excluded: Record<string, number>;
 };
+
+/** Why POST /api/build/custom or /alternatives refused a part set (400 `reason`). */
+export type InvalidReason = "unknown" | "unpriced" | "unusable" | "missing" | "below-limits" | "incompatible";
 
 export type CustomBuildResponse = {
   input: BuildRequest;

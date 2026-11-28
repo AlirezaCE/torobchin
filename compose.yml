@@ -39,6 +39,10 @@ services:
   api:
     <<: *backend
     restart: unless-stopped
+    # tini as PID 1: it forwards SIGTERM to gunicorn and reaps stray `docker exec`
+    # children. Without it gunicorn is PID 1 and treats an adopted child that
+    # exits with code 3 as "worker failed to boot", restarting the container.
+    init: true
     environment:
       DATABASE_URL: postgres://frameyab:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in frameyab/.env}@db:5432/frameyab
       DJANGO_DEBUG: "0"

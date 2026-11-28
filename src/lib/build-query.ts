@@ -93,8 +93,45 @@ export function isSubmittable(v: FormValues): boolean {
 /** Results page URL, e.g. /build?budget=200&games=warzone&res=1080p&target=0&ram=16.
  *  With `parts` the page also shows the custom build made of those parts. */
 export function buildHref(v: FormValues, parts?: BuildPartsMap | null): string {
+  return `/build?${buildQuery(v, parts)}`;
+}
+
+/** The query of a /build URL without the leading "/build?" — what /compare
+ *  carries once per build. */
+export function buildQuery(v: FormValues, parts?: BuildPartsMap | null): string {
   const custom = parts ? formatPartsParam(parts) : "";
-  return `/build?${toQuery(v)}${custom ? `&parts=${custom}` : ""}`;
+  return `${toQuery(v)}${custom ? `&parts=${custom}` : ""}`;
+}
+
+// --- shareable compare (`/compare?b=<build query>&b=<build query>[&b=…]`) ----
+
+export const COMPARE_MIN_BUILDS = 2;
+export const COMPARE_MAX_BUILDS = 3;
+const COMPARE_QUERY_MAX = 2000;
+
+/** /compare URL for 2–3 builds (each = the query a /build URL has, including
+ *  `parts=`, URL-encoded as one value). null when the count is out of range. */
+export function compareHref(builds: { values: FormValues; parts: BuildPartsMap }[]): string | null {
+  if (builds.length < COMPARE_MIN_BUILDS || builds.length > COMPARE_MAX_BUILDS) return null;
+  return `/compare?${builds.map((b) => `b=${encodeURIComponent(buildQuery(b.values, b.parts))}`).join("&")}`;
+}
+
+/** The `b` values of a /compare URL: raw build queries (not yet validated),
+ *  at most COMPARE_MAX_BUILDS, oversized ones dropped. */
+export function parseCompareParam(raw: unknown): string[] {
+  const list = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw];
+  return list
+    .filter((v): v is string => typeof v === "string" && v.length > 0 && v.length <= COMPARE_QUERY_MAX)
+    .slice(0, COMPARE_MAX_BUILDS);
+}
+
+/** "budget=200&games=a" -> { budget: "200", games: "a" } (first value wins; a
+ *  leading "?" or "/build?" is ignored) — the shape the /build page schema reads. */
+export function searchParamsOfQuery(query: string): Record<string, string> {
+  const qs = query.includes("?") ? query.slice(query.indexOf("?") + 1) : query;
+  const out: Record<string, string> = {};
+  for (const [k, v] of new URLSearchParams(qs)) if (!(k in out)) out[k] = v;
+  return out;
 }
 
 // --- custom build parts (`parts=cpu:<id>,motherboard:<id>,…`) --------------

@@ -1,6 +1,6 @@
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
-import CopyLinkButton from "./CopyLinkButton";
+import BuildActions, { type ActionsCard } from "./BuildActions";
 import { faBuild } from "@/lib/fa/build";
 import { faHome } from "@/lib/fa/home";
 import { toFaDigits } from "@/lib/format";
@@ -25,6 +25,7 @@ export default function BuildSummaryHeader({
   names = {},
   editHref,
   shareHref = null,
+  actionsCard = null,
 }: {
   input: BuildRequest;
   cards: RecCard[];
@@ -32,6 +33,8 @@ export default function BuildSummaryHeader({
   editHref: string;
   /** path that reopens the selected system exactly (copied by «کپی لینک») */
   shareHref?: string | null;
+  /** the selected system, for «کپی لیست قطعات» / «اشتراک‌گذاری» / «چاپ» */
+  actionsCard?: ActionsCard | null;
 }) {
   const known: Record<string, string> = { ...names };
   for (const c of cards) {
@@ -47,11 +50,11 @@ export default function BuildSummaryHeader({
         <h1 id="build-heading" tabIndex={-1} className="text-lg md:text-xl font-bold text-ink leading-8 focus:outline-none">
           {buildSummaryTitle(input, known)}
         </h1>
-        <div className="shrink-0 flex flex-wrap items-center gap-2">
+        <div className="shrink-0 flex flex-wrap items-center gap-2 print:hidden">
           <Button variant="neutral" href={editHref}>
             {faBuild.edit}
           </Button>
-          <CopyLinkButton href={shareHref} />
+          <BuildActions href={shareHref} card={actionsCard} />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

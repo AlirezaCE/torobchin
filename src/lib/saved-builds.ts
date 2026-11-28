@@ -298,29 +298,46 @@ function lowestOf(values: (number | null)[]): number[] {
   return values.flatMap((v, i) => (v === min ? [i] : []));
 }
 
-/** Union of rows across the builds: total, specs, every game / app seen in
- *  any build, and the per-category part prices (cheapest marked). */
-export function compareRows(builds: SavedBuild[]): CompareRow[] {
-  const rows: CompareRow[] = [];
+/** One column's re-priced total for the «قیمت امروز» row (null = not known). */
+export type TodayColumn = { total: number; cell: CompareCell } | null;
 
-  const totals = builds.map((b) => b.totalToman);
+/** Union of rows across the builds: total, an optional «today» row, specs,
+ *  every game / app seen in any build, and the per-category part prices
+ *  (cheapest marked). A null build is a column that could not be loaded (the
+ *  /compare page): every cell of it is «—». */
+export function compareRows(builds: (SavedBuild | null)[], today?: TodayColumn[]): CompareRow[] {
+  const rows: CompareRow[] = [];
+  const real = builds.filter((b): b is SavedBuild => b !== null);
+
+  const totals = builds.map((b) => (b ? b.totalToman : null));
+  const hasToday = !!today && today.some((t) => t !== null);
   rows.push({
     key: "total",
     group: "total",
-    label: faSaved.rowTotal,
-    cells: totals.map((t) => ({ text: formatToman(t) })),
+    label: hasToday ? faSaved.rowTotalSaved : faSaved.rowTotal,
+    cells: totals.map((t) => (t === null ? null : { text: formatToman(t) })),
     lowest: lowestOf(totals),
   });
 
+  if (today && hasToday) {
+    rows.push({
+      key: "today",
+      group: "total",
+      label: faSaved.today.row,
+      cells: builds.map((_, i) => today[i]?.cell ?? null),
+      lowest: lowestOf(builds.map((_, i) => today[i]?.total ?? null)),
+    });
+  }
+
   for (const key of SPEC_ORDER) {
-    const label = builds.flatMap((b) => b.specs.filter((s) => s.key === key))[0]?.label;
+    const label = real.flatMap((b) => b.specs.filter((s) => s.key === key))[0]?.label;
     if (!label) continue;
     rows.push({
       key: `spec:${key}`,
       group: "spec",
       label,
       cells: builds.map((b) => {
-        const s = b.specs.find((x) => x.key === key);
+        const s = b?.specs.find((x) => x.key === key);
         return s && s.value ? { text: s.value, latin: s.latin } : null;
       }),
       lowest: [],
@@ -328,14 +345,14 @@ export function compareRows(builds: SavedBuild[]): CompareRow[] {
   }
 
   const games = new Map<string, string>();
-  for (const b of builds) for (const g of b.perGame) if (!games.has(g.gameId)) games.set(g.gameId, g.nameFa);
+  for (const b of real) for (const g of b.perGame) if (!games.has(g.gameId)) games.set(g.gameId, g.nameFa);
   for (const [gameId, nameFa] of games) {
     rows.push({
       key: `game:${gameId}`,
       group: "game",
       label: nameFa,
       cells: builds.map((b) => {
-        const g = b.perGame.find((x) => x.gameId === gameId);
+        const g = b?.perGame.find((x) => x.gameId === gameId);
         return g ? { text: faBuild.fpsLine(toFaDigits(g.fps)), sub: g.approx ? faBuild.approxBadge : undefined } : null;
       }),
       lowest: [],
@@ -343,14 +360,14 @@ export function compareRows(builds: SavedBuild[]): CompareRow[] {
   }
 
   const apps = new Map<string, string>();
-  for (const b of builds) for (const a of b.perApp) if (!apps.has(a.appId)) apps.set(a.appId, a.nameFa);
+  for (const b of real) for (const a of b.perApp) if (!apps.has(a.appId)) apps.set(a.appId, a.nameFa);
   for (const [appId, nameFa] of apps) {
     rows.push({
       key: `app:${appId}`,
       group: "app",
       label: nameFa,
       cells: builds.map((b) => {
-        const a = b.perApp.find((x) => x.appId === appId);
+        const a = b?.perApp.find((x) => x.appId === appId);
         if (!a) return null;
         return { text: a.levelFa ?? faUpgrade.appScore(toFaDigits(a.score)) };
       }),
@@ -358,14 +375,14 @@ export function compareRows(builds: SavedBuild[]): CompareRow[] {
     });
   }
 
-  const cats = new Set(builds.flatMap((b) => b.parts.map((p) => p.category)));
+  const cats = new Set(real.flatMap((b) => b.parts.map((p) => p.category)));
   const ordered = [
     ...CATEGORY_ORDER.filter((c) => cats.has(c)),
     ...[...cats].filter((c) => !CATEGORY_ORDER.includes(c)).sort(),
   ];
   for (const cat of ordered) {
     const prices = builds.map((b) => {
-      const ps = b.parts.filter((p) => p.category === cat);
+      const ps = b?.parts.filter((p) => p.category === cat) ?? [];
       return ps.length ? ps.reduce((s, p) => s + p.priceToman, 0) : null;
     });
     rows.push({
@@ -374,7 +391,7 @@ export function compareRows(builds: SavedBuild[]): CompareRow[] {
       label: faCategories[cat] ?? cat,
       cells: builds.map((b, i) => {
         const price = prices[i];
-        if (price === null || price === undefined) return null;
+        if (!b || price === null || price === undefined) return null;
         const names = b.parts.filter((p) => p.category === cat).map((p) => p.name);
         return { text: formatToman(price), sub: names.join(" + ") };
       }),

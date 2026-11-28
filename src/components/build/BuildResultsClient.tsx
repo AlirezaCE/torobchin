@@ -14,17 +14,20 @@ import SampleBanner from "./SampleBanner";
 import BuildSummaryHeader, { buildSummaryTitle } from "./BuildSummaryHeader";
 import NoResultState from "./NoResultState";
 import SwapPanel from "./SwapPanel";
+import { absoluteUrl } from "@/lib/site";
 import { buildHref, homeHref, partsMapOf, savedBuildUrl, valuesFromRequest } from "@/lib/build-query";
 import { consumeFocusResults } from "@/lib/focus-results";
 import { faBuild } from "@/lib/fa/build";
 import { useExplain } from "@/lib/use-explain";
-import type { BuildResponse, RecCard, SwapCategory } from "@/lib/view-types";
+import { invalidMessage } from "@/lib/invalid-reason";
+import type { BuildResponse, Category, InvalidReason, RecCard, SwapCategory } from "@/lib/view-types";
 
 export default function BuildResultsClient({
   response,
   names,
   custom = null,
   customFailed = false,
+  customError = null,
 }: {
   response: BuildResponse;
   /** game/app id -> Persian name (from /api/meta); covers the no-result h1 */
@@ -33,6 +36,8 @@ export default function BuildResultsClient({
   custom?: { card: RecCard; explainToken: string } | null;
   /** the `parts=` link was malformed or its parts are gone: show a notice */
   customFailed?: boolean;
+  /** why the `parts=` set was refused (400 reason/part), when the API said */
+  customError?: { reason: InvalidReason | null; part: Category | null } | null;
 }) {
   const { input, dataStatus, chart, diminishingText, noResult, filters } = response;
   const recCards = response.cards;
@@ -101,23 +106,36 @@ export default function BuildResultsClient({
   const save = { request: input, summary: buildSummaryTitle(input, known) };
 
   return (
-    <div className="flex flex-col gap-4 md:grid md:grid-cols-[240px_minmax(0,1fr)] md:items-start">
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-[240px_minmax(0,1fr)] md:items-start print:block">
       {/* filters: first column = the right (start) side in RTL */}
       <BuildFilters filters={filters} values={formValues} />
 
     <div className="flex flex-col gap-4 min-w-0">
-      <BuildSummaryHeader input={input} cards={recCards} names={names} editHref={editHref} shareHref={shareHref} />
+      <BuildSummaryHeader
+        input={input}
+        cards={recCards}
+        names={names}
+        editHref={editHref}
+        shareHref={shareHref}
+        actionsCard={
+          selectedCard
+            ? { title: cardTitles[selectedCard.id] ?? selectedCard.id, parts: selectedCard.parts, totalToman: selectedCard.totalToman }
+            : null
+        }
+      />
 
       <DataStatusLine dataStatus={dataStatus} shopNames={shopNames} />
       {dataStatus.isSample && <SampleBanner />}
 
       {customFailed && (
-        <p role="status" className="text-sm leading-6 bg-warn-bg text-warn-ink rounded-lg p-3">
-          {faBuild.customNotice}
+        <p role="status" className="print:hidden text-sm leading-6 bg-warn-bg text-warn-ink rounded-lg p-3">
+          {customError && invalidMessage(customError.reason, customError.part)
+            ? faBuild.customNoticeWhy(invalidMessage(customError.reason, customError.part) ?? "")
+            : faBuild.customNotice}
         </p>
       )}
       {custom && (
-        <p className="text-sm">
+        <p className="text-sm print:hidden">
           <Link href={buildHref(formValues)} className="text-brand font-bold hover:underline">
             {faBuild.backToRecs}
           </Link>
@@ -127,7 +145,7 @@ export default function BuildResultsClient({
       {noResult !== null && !custom && <NoResultState cheapestTotal={noResult.cheapestTotal} values={formValues} />}
 
       {cards.length > 0 && (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 print:hidden">
           {cards.map((card) => (
             <RecommendationCard
               key={card.id}
@@ -158,6 +176,11 @@ export default function BuildResultsClient({
               onSwap={openSwap}
             />
           </Card>
+          {shareHref && (
+            <p className="hidden print:block mt-3 text-[10pt] break-all">
+              {faBuild.actions.printedLink} <span dir="ltr">{absoluteUrl(shareHref)}</span>
+            </p>
+          )}
           {swapCategory && (
             <SwapPanel
               key={`${selectedCard.id}:${swapCategory}`}
@@ -172,7 +195,7 @@ export default function BuildResultsClient({
       )}
 
       {selectedCard && (
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-2 gap-4 print:hidden">
           <Card>
             <SectionTitle>{faBuild.compatTitle}</SectionTitle>
             <CompatChecklist items={selectedCard.compat} />
@@ -191,7 +214,7 @@ export default function BuildResultsClient({
         </div>
       )}
 
-      <p className="text-sm leading-6 bg-warn-bg text-warn-ink rounded-lg p-3">
+      <p className="print:hidden text-sm leading-6 bg-warn-bg text-warn-ink rounded-lg p-3">
         {scoreMode ? faBuild.estimateWarnScore : faBuild.estimateWarn}{" "}
         <Link href="/about" className="text-warn-ink font-bold underline">{faBuild.howWeCalc}</Link>
       </p>

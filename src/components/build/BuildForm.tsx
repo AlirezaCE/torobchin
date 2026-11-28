@@ -15,6 +15,7 @@ import {
   budgetFromSliderPos,
   sliderPosFromBudget,
 } from "@/lib/budget";
+import { rememberLastSearch } from "@/lib/use-last-search";
 import { faCommon } from "@/lib/fa/common";
 import { faHome } from "@/lib/fa/home";
 import { formatMillions, formatMillionsToman } from "@/lib/format";
@@ -100,6 +101,7 @@ export default function BuildForm({
       focusIncompleteStep();
       return;
     }
+    rememberLastSearch(values); // «آخرین جستجو» chip on the next visit
     startTransition(() => {
       router.push(buildHref(values));
     });

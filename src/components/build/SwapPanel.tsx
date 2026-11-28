@@ -10,6 +10,7 @@ import Spinner from "@/components/ui/Spinner";
 import { ClientApiError, fetchAlternatives } from "@/lib/api-client";
 import { buildHref, type FormValues } from "@/lib/build-query";
 import { markFocusResults } from "@/lib/focus-results";
+import { invalidMessage } from "@/lib/invalid-reason";
 import { faBuild } from "@/lib/fa/build";
 import { faCategories } from "@/lib/fa/common";
 import { faSwap } from "@/lib/fa/swap";
@@ -18,6 +19,8 @@ import type {
   AlternativesResponse,
   BuildPartsMap,
   BuildRequest,
+  Category,
+  InvalidReason,
   SwapAlternative,
   SwapCategory,
   SwapChange,
@@ -26,7 +29,7 @@ import type {
 type Sort = "value" | "cheapest";
 type Result =
   | { attempt: number; ok: true; data: AlternativesResponse }
-  | { attempt: number; ok: false; status: number | null };
+  | { attempt: number; ok: false; status: number | null; reason: InvalidReason | null; part: Category | null };
 
 /** cpu / gpu come best-value first from the API; «ارزان‌ترین» re-sorts by
  *  the change of the build total (other categories already come cheapest first). */
@@ -119,7 +122,8 @@ export default function SwapPanel({
       (data) => setResult({ attempt, ok: true, data }),
       (err: unknown) => {
         if (ctrl.signal.aborted) return;
-        setResult({ attempt, ok: false, status: err instanceof ClientApiError ? err.status : null });
+        const api = err instanceof ClientApiError ? err : null;
+        setResult({ attempt, ok: false, status: api?.status ?? null, reason: api?.reason ?? null, part: api?.part ?? null });
       },
     );
     return () => ctrl.abort();
@@ -150,8 +154,16 @@ export default function SwapPanel({
       </div>
     );
   } else if (!result.ok) {
+    // a 400 says what is wrong (reason + part) on newer backends
+    const what = result.status === 400 ? invalidMessage(result.reason, result.part) : null;
     const msg =
-      result.status === 429 ? faSwap.rateLimited : result.status === 400 ? faSwap.invalid : faSwap.error;
+      result.status === 429
+        ? faSwap.rateLimited
+        : result.status === 400
+          ? what
+            ? `${what}؛ ${faSwap.reasons.refresh}.`
+            : faSwap.invalid
+          : faSwap.error;
     body = (
       <div role="alert" className="flex flex-col items-start gap-3 py-4">
         <p className="text-sm text-ink">{msg}</p>

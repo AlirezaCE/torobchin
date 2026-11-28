@@ -104,6 +104,7 @@ export default function RecommendationCard({
   const extra = card.badges.filter((b) => b !== card.id);
   return (
     <div
+      data-testid="rec-card"
       aria-current={selected ? "true" : undefined}
       className={`bg-surface rounded-lg p-4 h-full flex flex-col gap-3 border-2 ${
         selected ? "border-select" : "border-transparent"

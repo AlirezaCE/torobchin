@@ -4,11 +4,14 @@ import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
 import { ChevronLeft } from "lucide-react";
-import { fetchJson } from "@/lib/api";
+import { SHARED_REVALIDATE_S, fetchJson } from "@/lib/api";
 import { faAbout } from "@/lib/fa/about";
 import { faBrand, faCategories, faFooter, faNav } from "@/lib/fa/common";
 import { relativeTimeFa, toFaDigits } from "@/lib/format";
 
+// Shared, non-user-specific numbers: the fetch below is served from the Next
+// data cache (5 min) and never forwards the client IP. force-dynamic only keeps
+// `next build` from prerendering the page against a backend that may be down.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: faAbout.title };
@@ -27,7 +30,7 @@ type AboutData = {
 };
 
 export default async function AboutPage() {
-  const data = await fetchJson<AboutData>("/api/about");
+  const data = await fetchJson<AboutData>("/api/about", { revalidate: SHARED_REVALIDATE_S, forwardIp: false });
   const { shops, offers, matched, needsReview, productsByCategory, evalResults } = data;
 
   const matchedPct = offers > 0 ? Math.round((matched / offers) * 100) : 0;

@@ -73,6 +73,9 @@ type ButtonProps = {
   ariaLabel?: string;
   /** toggle buttons only: sets aria-pressed */
   pressed?: boolean;
+  /** menu / disclosure triggers: sets aria-expanded (+ aria-haspopup="menu" when `menu`) */
+  expanded?: boolean;
+  menu?: boolean;
   type?: "button" | "submit";
   children: ReactNode;
 };
@@ -87,6 +90,8 @@ export default function Button({
   onClick,
   ariaLabel,
   pressed,
+  expanded,
+  menu = false,
   type = "button",
   children,
 }: ButtonProps) {
@@ -124,6 +129,8 @@ export default function Button({
       onClick={onClick}
       aria-label={ariaLabel}
       aria-pressed={pressed}
+      aria-expanded={expanded}
+      aria-haspopup={menu ? "menu" : undefined}
     >
       {children}
     </button>

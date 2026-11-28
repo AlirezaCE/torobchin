@@ -39,10 +39,15 @@ export function cardDelta(card: DeltaCard, reference: DeltaCard | null): CardDel
   return { priceToman, metric: { kind: "fps", value: Math.round(a) - Math.round(b) } };
 }
 
+/** «۶٫۳ میلیون» / «۴۵۰ هزار تومان» (an absolute price difference). */
+export function priceAmountText(abs: number): string {
+  return abs < 1_000_000 ? faBuild.delta.thousand(toFaDigits(Math.round(abs / 1000))) : formatMillions(abs);
+}
+
 function priceText(diff: number): string {
   const abs = Math.abs(diff);
   if (abs < SAME_PRICE_BELOW) return faBuild.delta.samePrice;
-  const amount = abs < 1_000_000 ? faBuild.delta.thousand(toFaDigits(Math.round(abs / 1000))) : formatMillions(abs);
+  const amount = priceAmountText(abs);
   return diff > 0 ? faBuild.delta.pricier(amount) : faBuild.delta.cheaper(amount);
 }
 

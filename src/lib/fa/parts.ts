@@ -28,5 +28,14 @@ export const faParts = {
   next: "بعدی",
   page: (p: string, total: string) => `صفحه ${p} از ${total}`,
   empty: "کالایی با این فیلترها پیدا نشد.",
+  change: {
+    cheaper: (pct: string, days: string) => `${pct}٪ ارزان‌تر از ${days} روز پیش`,
+    pricier: (pct: string, days: string) => `${pct}٪ گران‌تر از ${days} روز پیش`,
+    cheaperShort: (pct: string) => `${pct}٪ ارزان‌تر`,
+    pricierShort: (pct: string) => `${pct}٪ گران‌تر`,
+    shortTitle: (days: string) => `نسبت به ${days} روز پیش`,
+  },
+  recentTitle: "اخیراً دیده‌ای",
+  recentClear: "پاک کردن فهرست",
   groups: { chip: "چیپ گرافیک", vram: "حافظه گرافیک", socket: "سوکت", memoryType: "نوع رم", formFactor: "فرم فاکتور", capacity: "ظرفیت", watt: "توان" } as Record<string, string>,
 };

@@ -5,9 +5,11 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import BuildResultsClient from "@/components/build/BuildResultsClient";
 import { ApiError, getMeta, postBuild, postCustomBuild } from "@/lib/api";
-import type { BuildRequest, BuildResponse, CustomBuildResponse } from "@/lib/view-types";
+import type { BuildResponse, Category, CustomBuildResponse, InvalidReason } from "@/lib/view-types";
+import { invalidDetail } from "@/lib/invalid-reason";
 import { BuildQuerySchema } from "@/lib/schemas";
 import { formatPartsParam } from "@/lib/build-query";
+import { requestFromQuery } from "@/lib/build-link";
 import { faBuild } from "@/lib/fa/build";
 import { faBrand } from "@/lib/fa/common";
 import { formatMillions } from "@/lib/format";
@@ -41,30 +43,20 @@ export default async function BuildPage({ searchParams }: { searchParams: Promis
   const parsed = BuildQuerySchema.safeParse(sp);
   if (!parsed.success) return <InvalidRequest />;
   const q = parsed.data;
-  // legacy ram32=1 links mean ram=32
-  const ramGb = (q.ram32 === "1" && q.ram < 32 ? 32 : q.ram) as 16 | 32 | 64;
-  const daily = q.usage === "daily";
-  const request: BuildRequest = {
-    budgetToman: q.budget * 1_000_000,
-    ...(q.usage ? { usage: q.usage } : {}),
-    games: daily ? [] : q.games,
-    apps: daily ? [] : q.apps,
-    resolution: q.res,
-    ram32: q.ram32 === "1" || ramGb >= 32,
-    ramGb,
-    targetFps: q.target > 0 ? q.target : null,
-  };
+  const request = requestFromQuery(q);
   const names: Record<string, string> = {};
   let response: BuildResponse;
   let custom: CustomBuildResponse | null = null;
   // a malformed `parts` link, or parts that are no longer priced / compatible
   // (400), show today's recommendations with a notice instead of an error
   let customFailed = q.parts === null;
+  let customError: { reason: InvalidReason | null; part: Category | null } | null = null;
   const customCall: Promise<CustomBuildResponse | null> = q.parts
     ? postCustomBuild(request, q.parts).catch((err: unknown) => {
         // 404 = an API deployed before the swap endpoints existed
         if (err instanceof ApiError && [400, 404, 422].includes(err.status)) {
           customFailed = true;
+          if (err.status === 400) customError = invalidDetail(err.body);
           return null;
         }
         throw err;
@@ -106,6 +98,7 @@ export default async function BuildPage({ searchParams }: { searchParams: Promis
         names={names}
         custom={custom ? { card: custom.card, explainToken: custom.explainToken } : null}
         customFailed={customFailed}
+        customError={customError}
       />
       <div className="h-8" />
     </Container>

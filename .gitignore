@@ -54,3 +54,4 @@ backups/
 # playwright
 /test-results/
 /playwright-report/
+/e2e/test-results/

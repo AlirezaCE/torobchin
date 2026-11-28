@@ -76,4 +76,11 @@ export const faHome = {
     { label: "۴۰۰ میلیون • رندر سه‌بعدی", budget: 400, usage: "work", games: [], apps: ["render-cpu"], res: "1080p" },
     { label: "۲۰۰ میلیون • طراحی گرافیک", budget: 200, usage: "work", games: [], apps: ["design"], res: "1080p" },
   ],
+  lastSearch: {
+    chip: (summary: string) => `آخرین جستجو: ${summary}`,
+    chipAria: (summary: string) => `بازگرداندن آخرین جستجو: ${summary}`,
+    dismissAria: "حذف آخرین جستجو",
+    restored: "آخرین جستجو در فرم گذاشته شد",
+    group: "آخرین جستجوی تو",
+  },
 };

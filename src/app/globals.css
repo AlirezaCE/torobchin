@@ -260,3 +260,36 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   :root:not([data-theme="light"]) .theme-icon-sun { display: inline-block; }
   :root:not([data-theme="light"]) .theme-icon-moon { display: none; }
 }
+
+/* ---- Print (/build «چاپ») ---------------------------------------------
+   Black on white whatever the screen theme: the tokens are re-pointed (the
+   triple :root outranks both dark-theme selectors above). What is NOT printed
+   (nav, filters, cards, chart, buttons) is hidden in the components with
+   Tailwind's `print:hidden`. */
+@media print {
+  :root:root:root {
+    color-scheme: light;
+    --color-page: #fff;
+    --color-surface: #fff;
+    --color-hover: #fff;
+    --color-subtle: #fff;
+    --color-line: #000;
+    --color-divider: #888;
+    --color-ink: #000;
+    --color-muted: #000;
+    --color-brand: #000;
+    --color-ok-ink: #000;
+    --color-ok-bg: #fff;
+    --color-warn-ink: #000;
+    --color-warn-bg: #fff;
+    --color-danger-ink: #000;
+    --color-danger-bg: #fff;
+    --color-action-ink: #000;
+    --color-action-bg: #fff;
+    --color-guarantee-ink: #000;
+    --color-guarantee-bg: #fff;
+  }
+  html, body { background: #fff !important; color: #000 !important; }
+  a { color: #000 !important; text-decoration: none !important; }
+  * { box-shadow: none !important; }
+}

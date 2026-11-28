@@ -5,7 +5,7 @@ import { NAV_LINKS } from "@/lib/nav";
 
 export default function Footer() {
   return (
-    <footer className="bg-surface border-t border-divider mt-12 py-6">
+    <footer className="print:hidden bg-surface border-t border-divider mt-12 py-6">
       <Container>
         <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-6">
           <p className="text-[13px] text-muted leading-6 md:flex-1">{faFooter.disclaimer}</p>

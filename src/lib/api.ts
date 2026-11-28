@@ -24,9 +24,12 @@ export const SHARED_REVALIDATE_S = 300;
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** the parsed JSON error body, when there was one (e.g. a 400 `reason` / `part`) */
+  body: unknown;
+  constructor(status: number, message: string, body: unknown = null) {
     super(message);
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -84,12 +87,14 @@ export async function fetchJson<T>(path: string, opts: FetchOptions = {}): Promi
   }
   if (!res.ok) {
     let detail = "";
+    let body: unknown = null;
     try {
-      detail = JSON.stringify(await res.json());
+      body = await res.json();
+      detail = JSON.stringify(body);
     } catch {
       // ignore body parse errors
     }
-    throw new ApiError(res.status, `${method} ${path} -> ${res.status} ${detail}`);
+    throw new ApiError(res.status, `${method} ${path} -> ${res.status} ${detail}`, body);
   }
   return (await res.json()) as T;
 }
