@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import Container from "./Container";
+import ThemeToggle from "./ThemeToggle";
 import { fa } from "@/lib/fa";
 import { NAV_LINKS as LINKS, SAVED_HREF, isNavActive as isActive } from "@/lib/nav";
 import { toFaDigits } from "@/lib/format";
@@ -20,7 +21,7 @@ export default function Header() {
         {l.label}
         <span
           aria-hidden="true"
-          className="ms-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-brand text-white text-[11px] font-bold leading-none"
+          className="ms-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-brand-fill text-white text-[13px] font-bold leading-none"
         >
           {toFaDigits(savedCount)}
         </span>
@@ -65,16 +66,19 @@ export default function Header() {
               </Link>
             ))}
           </nav>
-          <button
-            type="button"
-            className="md:hidden flex items-center justify-center w-11 h-11 -me-2 text-ink"
-            aria-label={fa.nav.menu}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          <div className="flex items-center gap-1 -me-2 md:me-0">
+            <ThemeToggle />
+            <button
+              type="button"
+              className="md:hidden flex items-center justify-center w-11 h-11 text-ink"
+              aria-label={fa.nav.menu}
+              aria-expanded={open}
+              aria-controls="mobile-nav"
+              onClick={() => setOpen((v) => !v)}
+            >
+              {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+            </button>
+          </div>
         </div>
         {open && (
           <nav id="mobile-nav" className="md:hidden pb-3 flex flex-col gap-1" aria-label={fa.nav.menu}>

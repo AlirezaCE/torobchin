@@ -52,7 +52,7 @@ export default async function AboutPage() {
                   <p className="text-sm font-bold text-ink">
                     {toFaDigits(i + 1)}. {step.title}
                   </p>
-                  <p className="text-xs text-muted mt-1 leading-5">{step.body}</p>
+                  <p className="text-[13px] text-muted mt-1 leading-5">{step.body}</p>
                 </div>
                 {i < fa.about.steps.length - 1 && (
                   <ChevronLeft size={16} className="text-muted hidden md:block" />
@@ -83,7 +83,7 @@ export default async function AboutPage() {
 
         <Card large>
           <SectionTitle>{fa.about.fpsTitle}</SectionTitle>
-          <pre className="bg-hover rounded-lg p-4 text-xs text-ink leading-6 overflow-x-auto" dir="ltr">
+          <pre className="bg-hover rounded-lg p-4 text-[13px] text-ink leading-6 overflow-x-auto" dir="ltr">
 {`gpuFps = gpuRefFps[res] * perfIndex / 100   (× 0.8 if vramGb < vramNeedGb[res])
 cpuFps = cpuRefFps[res] * gamingIndex / 100
 fps   = min(gpuFps, cpuFps)   // the lower one is the bottleneck`}

@@ -149,7 +149,7 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
         ))}
       </ul>
 
-      <p className="text-xs text-muted leading-6">{fa.saved.priceNote}</p>
+      <p className="text-[13px] text-muted leading-6">{fa.saved.priceNote}</p>
     </div>
   );
 }

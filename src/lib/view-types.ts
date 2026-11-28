@@ -166,6 +166,8 @@ export type ProductCardData = {
   offerCount: number;
   perfIndex: number | null;
   imageUrl: string | null;
+  /** the shop's own listing title of the best offer (newer backends only) */
+  offerTitle?: string;
 };
 
 export type PartsResult = {

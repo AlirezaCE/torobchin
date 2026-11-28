@@ -29,7 +29,7 @@ export default function UpgradeWants({
   form: UpgradeFormState;
   update: (patch: Partial<UpgradeFormState>) => void;
   loading: boolean;
-  error: boolean;
+  error: string | null;
   onSubmit: () => void;
 }) {
   const budgetId = `${useId()}-budget`;
@@ -69,6 +69,8 @@ export default function UpgradeWants({
           min={UPGRADE_BUDGET_MIN_M}
           max={UPGRADE_BUDGET_MAX_M}
           step={1}
+          minLabel={fa.upgrade.budgetMin}
+          maxLabel={fa.upgrade.budgetMax}
           onChange={(e) => update({ budgetM: Number(e.target.value) })}
         />
         <fieldset>
@@ -104,12 +106,12 @@ export default function UpgradeWants({
           </div>
         </fieldset>
         <div className="flex items-center gap-3">
-          <Button variant="primary" onClick={onSubmit} disabled={loading}>
+          <Button variant="primary" fullWidth onClick={onSubmit} disabled={loading}>
             {fa.upgrade.submit}
           </Button>
-          {loading && <Spinner />}
+          {loading && <Spinner bare />}
         </div>
-        {error && <p role="alert" className="text-sm text-danger-ink">{fa.common.error}</p>}
+        {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
       </div>
     </Card>
   );

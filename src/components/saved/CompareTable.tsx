@@ -36,13 +36,13 @@ export default function CompareTable({ builds, onClose }: { builds: SavedBuild[]
           {fa.saved.compareClose}
         </Button>
       </div>
-      <p className="text-xs text-muted mb-2 md:hidden">{fa.saved.compareScrollHint}</p>
+      <p className="text-[13px] text-muted mb-2 md:hidden">{fa.saved.compareScrollHint}</p>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="compare-title">
         <table className="w-full min-w-[520px] text-sm border-separate border-spacing-0">
           <caption className="sr-only">{fa.saved.compareTitle}</caption>
           <thead>
             <tr>
-              <th scope="col" className={`${STICKY} bg-surface w-28 md:w-36 p-2 text-start align-bottom text-xs font-normal text-muted`}>
+              <th scope="col" className={`${STICKY} bg-surface w-28 md:w-36 p-2 text-start align-bottom text-[13px] font-normal text-muted`}>
                 {fa.saved.compareCorner}
               </th>
               {builds.map((b) => (
@@ -51,8 +51,8 @@ export default function CompareTable({ builds, onClose }: { builds: SavedBuild[]
                     <span>
                       <Badge variant={CARD_VARIANT[b.badge] ?? "neutral"}>{b.title}</Badge>
                     </span>
-                    <span className="text-xs font-bold text-ink leading-5">{b.summary}</span>
-                    <time dateTime={b.savedAt} className="text-[11px] text-muted">
+                    <span className="text-[13px] font-bold text-ink leading-5">{b.summary}</span>
+                    <time dateTime={b.savedAt} className="text-[13px] text-muted">
                       {fa.saved.savedAgo(relativeTimeFa(new Date(b.savedAt)))}
                     </time>
                   </div>
@@ -67,7 +67,7 @@ export default function CompareTable({ builds, onClose }: { builds: SavedBuild[]
                 <Fragment key={row.key}>
                   {group && (
                     <tr>
-                      <th scope="colgroup" className={`${STICKY} bg-subtle px-2 py-1.5 text-start text-xs font-bold text-muted`}>
+                      <th scope="colgroup" className={`${STICKY} bg-subtle px-2 py-1.5 text-start text-[13px] font-bold text-muted`}>
                         {group}
                       </th>
                       <td colSpan={builds.length} className="bg-subtle" />
@@ -76,7 +76,7 @@ export default function CompareTable({ builds, onClose }: { builds: SavedBuild[]
                   <tr>
                     <th
                       scope="row"
-                      className={`${STICKY} bg-surface p-2 text-start align-top font-normal text-muted border-b`}
+                      className={`${STICKY} bg-surface p-2 text-start align-top font-normal text-muted border-b border-divider`}
                     >
                       {row.label}
                     </th>
@@ -98,7 +98,7 @@ export default function CompareTable({ builds, onClose }: { builds: SavedBuild[]
                                 {low && <Badge variant="cheapest">{fa.saved.lowest}</Badge>}
                               </span>
                               {cell.sub && (
-                                <span className="text-xs text-muted line-clamp-2 max-w-56" dir="auto" title={cell.sub}>
+                                <span className="text-[13px] text-muted line-clamp-2 max-w-56" dir="auto" title={cell.sub}>
                                   {cell.sub}
                                 </span>
                               )}

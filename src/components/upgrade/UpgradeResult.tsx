@@ -28,7 +28,7 @@ export default function UpgradeResult({
       <div className="flex flex-wrap items-baseline gap-3">
         <span className="text-xl font-bold text-ink">{formatToman(card.costToman)}</span>
         <span className="text-sm font-bold text-ok-ink">{fa.upgrade.gain(toFaDigits(Math.round(card.gainPct)))}</span>
-        <span className="text-xs text-muted">
+        <span className="text-[13px] text-muted">
           {fa.upgrade.gainPerMillion(formatDecimalFa(card.gainPerMillion, 2))}
         </span>
       </div>
@@ -40,7 +40,7 @@ export default function UpgradeResult({
             <span>
               <span className="text-muted">{toFaDigits(pg.oldFps)}</span>
               <span className="text-muted px-1">←</span>
-              <span className="font-bold text-ink">{toFaDigits(pg.newFps)} فریم</span>
+              <span className="font-bold text-ink">{fa.build.fpsLine(toFaDigits(pg.newFps))}</span>
             </span>
           </div>
         ))}
@@ -50,7 +50,7 @@ export default function UpgradeResult({
             <span>
               <span className="text-muted">{pa.oldScore === null ? "—" : toFaDigits(pa.oldScore)}</span>
               <span className="text-muted px-1">←</span>
-              <span className="font-bold text-ink">{toFaDigits(pa.newScore)} امتیاز</span>
+              <span className="font-bold text-ink">{fa.upgrade.appScore(toFaDigits(pa.newScore))}</span>
             </span>
           </div>
         ))}
@@ -60,12 +60,12 @@ export default function UpgradeResult({
         {card.parts.map((part) => (
           <div key={part.productId} className="flex items-center justify-between gap-2 py-2 border-b border-divider">
             <div className="min-w-0">
-              <p className="text-xs text-muted">{fa.categories[part.category] ?? part.category}</p>
+              <p className="text-[13px] text-muted">{fa.categories[part.category] ?? part.category}</p>
               <p className="text-sm text-ink truncate" dir="auto">{part.name}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-sm font-bold text-ink">{formatToman(part.priceToman)}</span>
-              <Button variant="outline" href={part.url} external ariaLabel={`${fa.build.buy} ${part.name}`}>{fa.build.buy}</Button>
+              <Button variant="solid-sm" href={part.url} external ariaLabel={`${fa.build.buy} ${part.name}`}>{fa.build.buy}</Button>
             </div>
           </div>
         ))}
@@ -75,7 +75,7 @@ export default function UpgradeResult({
         <ul className="flex flex-col gap-1">
           {card.warnings.map((w, i) => (
             <li key={i} className="flex gap-2 text-sm text-warn-ink">
-              <AlertTriangle size={16} className="shrink-0 mt-1" />
+              <AlertTriangle size={16} className="shrink-0 mt-1" aria-hidden="true" />
               <span>{w}</span>
             </li>
           ))}

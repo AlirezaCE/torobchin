@@ -1,5 +1,6 @@
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import CopyLinkButton from "./CopyLinkButton";
 import { fa } from "@/lib/fa";
 import { toFaDigits } from "@/lib/format";
 import type { BuildRequest, RecCard } from "@/lib/view-types";
@@ -22,11 +23,14 @@ export default function BuildSummaryHeader({
   cards,
   names = {},
   editHref,
+  shareHref = null,
 }: {
   input: BuildRequest;
   cards: RecCard[];
   names?: Record<string, string>;
   editHref: string;
+  /** path that reopens the selected system exactly (copied by «کپی لینک») */
+  shareHref?: string | null;
 }) {
   const known: Record<string, string> = { ...names };
   for (const c of cards) {
@@ -37,12 +41,16 @@ export default function BuildSummaryHeader({
   const ram = input.ramGb ?? (input.ram32 ? 32 : 16);
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-3">
-        <h1 className="text-lg md:text-xl font-bold text-ink leading-8">{buildSummaryTitle(input, known)}</h1>
-        <div className="shrink-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        {/* tabIndex -1: focus lands here after a part swap (see lib/focus-results) */}
+        <h1 id="build-heading" tabIndex={-1} className="text-lg md:text-xl font-bold text-ink leading-8 focus:outline-none">
+          {buildSummaryTitle(input, known)}
+        </h1>
+        <div className="shrink-0 flex flex-wrap items-center gap-2">
           <Button variant="neutral" href={editHref}>
             {fa.build.edit}
           </Button>
+          <CopyLinkButton href={shareHref} />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

@@ -4,9 +4,19 @@ import Button from "@/components/ui/Button";
 import AiExplanation from "./AiExplanation";
 import SaveBuildButton from "./SaveBuildButton";
 import { fa } from "@/lib/fa";
+import { cardDeltaText } from "@/lib/card-delta";
 import { formatMillions, formatToman, toFaDigits } from "@/lib/format";
 import { specRowsOf } from "@/lib/saved-builds";
-import type { BuildRequest, CardSpecs, RecCard } from "@/lib/view-types";
+import type { BuildRequest, CardSpecs, RecCard, RecCardId } from "@/lib/view-types";
+
+/** variant colour: a small dot before the name (today's badge colours) */
+export const CARD_DOT: Record<RecCardId, string> = {
+  value: "bg-ok",
+  best: "bg-info",
+  stretch: "bg-warn",
+  target: "bg-ai",
+  custom: "bg-muted",
+};
 
 /** WHAT each part is (from product fields, not names): رم / حافظه / پردازنده / کارت گرافیک.
  *  The rows come from specRowsOf (shared with saved-build snapshots). */
@@ -17,7 +27,7 @@ function SpecRows({ specs }: { specs: CardSpecs }) {
       {rows.map((r) => (
         <div key={r.label} className="flex items-baseline justify-between gap-3 border-b border-divider pb-1 last:border-0">
           <dt className="text-muted shrink-0">{r.label}</dt>
-          <dd className="text-ink font-bold text-left min-w-0 truncate">
+          <dd className="text-ink font-bold text-end min-w-0 truncate">
             {/* names start with Latin letters — isolate them so the row stays RTL */}
             {r.latin ? <bdi>{r.value}</bdi> : r.value}
           </dd>
@@ -43,7 +53,7 @@ function Workload({ card }: { card: RecCard }) {
           <span className="text-ink min-w-0 truncate">{g.nameFa}</span>
           <span className="flex items-center gap-1.5 shrink-0">
             {g.vramShort && <Badge variant="danger">{fa.build.vramShort}</Badge>}
-            {g.approx && <span className="text-[11px] text-muted">{fa.build.approxBadge}</span>}
+            {g.approx && <span className="text-[13px] text-muted">{fa.build.approxBadge}</span>}
             <span className="font-bold text-ink">{fa.build.fpsLine(toFaDigits(Math.round(g.fps)))}</span>
           </span>
         </li>
@@ -66,6 +76,7 @@ export default function RecommendationCard({
   card,
   title = fa.build.cardTitles,
   selected,
+  reference = null,
   explanation,
   explanationMethod = "template",
   explanationLoading = false,
@@ -75,6 +86,8 @@ export default function RecommendationCard({
   card: RecCard;
   title?: Record<string, string>; // card names (daily mode: «بیشترین عملکرد»)
   selected: boolean;
+  /** the currently selected card: the one-line delta compares against it */
+  reference?: RecCard | null;
   explanation?: string;
   explanationMethod?: "llm" | "template";
   explanationLoading?: boolean;
@@ -83,31 +96,37 @@ export default function RecommendationCard({
   save?: { request: BuildRequest; summary: string };
 }) {
   const scoreMode = card.scoreKind === "index" || card.scoreKind === "daily";
+  const delta = selected ? null : cardDeltaText(card, reference);
+  const name = title[card.id] ?? card.id;
+  // extra badges when one card is several things at once (e.g. cheapest AND best)
+  const extra = card.badges.filter((b) => b !== card.id);
   return (
     <div
       aria-current={selected ? "true" : undefined}
-      className={`bg-surface rounded-lg p-4 h-full flex flex-col gap-3 ${
-        selected ? "outline outline-2 outline-brand" : ""
+      className={`bg-surface rounded-lg p-4 h-full flex flex-col gap-3 border-2 ${
+        selected ? "border-select" : "border-transparent"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          {card.badges.map((b) => (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink leading-8">
+            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${CARD_DOT[card.id] ?? "bg-muted"}`} aria-hidden="true" />
+            {name}
+          </h2>
+          {extra.map((b) => (
             <Badge key={b} variant={b}>{title[b] ?? b}</Badge>
           ))}
         </div>
         {save && (
-          <div className="shrink-0 -mt-1">
-            <SaveBuildButton
-              card={card}
-              request={save.request}
-              title={title[card.id] ?? card.id}
-              summary={save.summary}
-            />
+          <div className="shrink-0">
+            <SaveBuildButton card={card} request={save.request} title={name} summary={save.summary} />
           </div>
         )}
       </div>
-      <p className="text-xl font-bold text-ink">{formatToman(card.totalToman)}</p>
+      <div>
+        <p className="text-xl font-bold text-ink leading-8">{formatToman(card.totalToman)}</p>
+        <p className="text-[13px] leading-5 text-muted min-h-5">{delta}</p>
+      </div>
       <Workload card={card} />
       {card.specs && <SpecRows specs={card.specs} />}
       {card.id === "stretch" && card.extraToman !== null && card.gainPct !== null && (
@@ -130,14 +149,14 @@ export default function RecommendationCard({
       />
       <div className="mt-auto">
         {selected ? (
-          // a state, not a second red action: the red outline + this line say
-          // «these are the parts below»; the only filled action stays elsewhere
-          <p className="flex items-center justify-center gap-1.5 h-8 pointer-coarse:h-11 text-sm font-bold text-brand">
+          // a state, not an action: «these are the parts below»
+          <p className="flex items-center justify-center gap-1.5 h-8 pointer-coarse:h-11 text-sm font-bold text-ink">
             <Check size={16} aria-hidden="true" />
             {fa.build.selected}
           </p>
         ) : (
-          <Button variant="outline" fullWidth onClick={() => onSelect(card.id)}>
+          // selecting a card is not a purchase: a neutral button, never red
+          <Button variant="neutral" fullWidth onClick={() => onSelect(card.id)}>
             {fa.build.showParts}
           </Button>
         )}

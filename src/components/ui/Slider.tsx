@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ChangeEventHandler, type ReactNode } from "react";
+import { useId, type ChangeEventHandler, type CSSProperties, type ReactNode } from "react";
 
 /** Optional non-linear position <-> value mapping (see lib/budget.ts). */
 export type SliderScale = {
@@ -45,6 +45,10 @@ export default function Slider({
   const autoId = useId();
   const inputId = id ?? autoId;
   const pos = scale ? scale.toPos(value) : value;
+  const lo = scale ? 0 : min;
+  const hi = scale ? scale.maxPos : max;
+  // share of the track that is "filled" (globals.css paints it from --fill)
+  const fill = hi > lo ? Math.min(100, Math.max(0, ((pos - lo) / (hi - lo)) * 100)) : 0;
   return (
     <div className="w-full">
       <div className="flex items-center justify-between gap-3 mb-1">
@@ -58,7 +62,8 @@ export default function Slider({
       <input
         id={inputId}
         type="range"
-        className="w-full pointer-coarse:h-11"
+        className="w-full"
+        style={{ "--fill": `${fill}%` } as CSSProperties}
         min={scale ? 0 : min}
         max={scale ? scale.maxPos : max}
         step={scale ? 1 : step}
@@ -72,7 +77,7 @@ export default function Slider({
       />
       {(minLabel || maxLabel) && (
         // RTL: the track starts on the right, so the minimum label comes first
-        <div className="flex justify-between text-xs text-muted mt-0.5" aria-hidden="true">
+        <div className="flex justify-between text-[13px] text-muted mt-0.5" aria-hidden="true">
           <span>{minLabel}</span>
           <span>{maxLabel}</span>
         </div>

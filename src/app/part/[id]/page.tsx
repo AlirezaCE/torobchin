@@ -9,7 +9,7 @@ import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
 import OffersTable from "@/components/parts/OffersTable";
 import ProductImage from "@/components/parts/ProductImage";
-import PriceHistoryChartLazy from "./PriceHistoryChartLazy";
+import PriceHistoryChart from "@/components/parts/PriceHistoryChart";
 import SpecsTable from "@/components/parts/SpecsTable";
 import GameFpsTable from "@/components/parts/GameFpsTable";
 import { ApiError, fetchJson } from "@/lib/api";
@@ -91,7 +91,13 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
   const detail = await getPartDetail(id);
   if (!detail) notFound();
   const { product, offers, history, specs, gameFps } = detail;
-  const cheapest = offers.find((o) => o.inStock) ?? null;
+  const inStock = offers.filter((o) => o.inStock);
+  const cheapest = inStock[0] ?? null;
+  // exactly one (available) offer: the hero price box says it all, so the
+  // «فروشندگان (۱)» table below would only repeat it
+  const single = offers.length === 1 && cheapest !== null;
+  const listingTitle = cheapest?.title?.trim() || "";
+  const badgeTexts = buildBadgeTexts(product);
 
   return (
     <Container>
@@ -117,10 +123,21 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
             <ProductImage src={product.imageUrl} alt={product.name} category={product.category} size="lg" />
           </div>
           <div className="min-w-0 flex flex-col gap-4">
-            <h1 className="text-xl font-bold text-ink leading-8" dir="auto">{product.name}</h1>
-            {buildBadgeTexts(product).length > 0 && (
+            <div>
+              {/* <bdi>: a Latin name keeps the block's start alignment (dir="auto"
+                  on the heading itself would flip it to the far left) */}
+              <h1 className="text-xl md:text-2xl font-bold text-ink leading-9 text-start">
+                <bdi>{product.name}</bdi>
+              </h1>
+              {!single && listingTitle && listingTitle !== product.name && (
+                <p className="mt-1 text-sm text-muted leading-6 line-clamp-2 text-start">
+                  <bdi>{listingTitle}</bdi>
+                </p>
+              )}
+            </div>
+            {badgeTexts.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {buildBadgeTexts(product).map((b) => (
+                {badgeTexts.map((b) => (
                   <Badge key={b}>{b}</Badge>
                 ))}
               </div>
@@ -128,10 +145,27 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
             {cheapest && (
               <div className="bg-hover rounded-lg p-4 flex flex-col gap-3 w-full">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="cheapest">{fa.part.cheapest}</Badge>
+                  {!single && <Badge variant="cheapest">{fa.part.cheapest}</Badge>}
                   <span className="text-xl font-bold text-ink">{formatToman(cheapest.priceToman)}</span>
                 </div>
-                <p className="text-xs text-muted">{fa.parts.inShops(toFaDigits(offers.filter((o) => o.inStock).length))}</p>
+                {single ? (
+                  <div className="flex flex-col gap-1">
+                    <p className="text-sm font-bold text-ink">{fa.part.soldBy(cheapest.shopName, cheapest.shopCity)}</p>
+                    {listingTitle && (
+                      <p className="text-[13px] leading-5 text-muted line-clamp-2 text-start">
+                        <bdi>{listingTitle}</bdi>
+                      </p>
+                    )}
+                    {(cheapest.warranty || cheapest.estimated) && (
+                      <span className="inline-flex flex-wrap gap-2 mt-1">
+                        {cheapest.warranty && <Badge variant="warranty">{cheapest.warranty}</Badge>}
+                        {cheapest.estimated && <Badge variant="estimated">{fa.build.estimatedPrice}</Badge>}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-muted">{fa.parts.inShops(toFaDigits(inStock.length))}</p>
+                )}
                 <Button variant="primary" href={cheapest.url} external fullWidth>
                   {fa.part.buyFrom(cheapest.shopName)}
                 </Button>
@@ -141,20 +175,18 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
         </div>
       </Card>
 
-      <Card className="mt-6">
-        <SectionTitle>
-          {fa.part.sellers} ({toFaDigits(offers.length)})
-        </SectionTitle>
-        <OffersTable rows={offers} />
-      </Card>
+      {!single && (
+        <Card className="mt-6">
+          <SectionTitle>
+            {fa.part.sellers} ({toFaDigits(offers.length)})
+          </SectionTitle>
+          <OffersTable rows={offers} />
+        </Card>
+      )}
 
       <Card className="mt-6">
         <SectionTitle>{fa.part.history}</SectionTitle>
-        {history.length < 2 ? (
-          <p className="text-sm text-muted">{fa.part.noHistory}</p>
-        ) : (
-          <PriceHistoryChartLazy points={history} />
-        )}
+        <PriceHistoryChart points={history} />
       </Card>
 
       <Card className="mt-6">
@@ -176,27 +208,28 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
 }
 
 function buildBadgeTexts(p: PartDetail["product"]): string[] {
+  const b = fa.part.badge;
   switch (p.category) {
     case "gpu":
       return [
-        p.gpuChip ? `حافظه ${toFaDigits(p.gpuChip.vramGb)} گیگ` : "",
-        p.gpuChip ? `${toFaDigits(p.gpuChip.boardPowerW)} وات` : "",
-        p.lengthMm !== null ? `طول ${toFaDigits(p.lengthMm)} میلی‌متر` : "",
+        p.gpuChip ? b.vram(toFaDigits(p.gpuChip.vramGb)) : "",
+        p.gpuChip ? b.watt(toFaDigits(p.gpuChip.boardPowerW)) : "",
+        p.lengthMm !== null ? b.length(toFaDigits(p.lengthMm)) : "",
       ].filter(Boolean);
     case "cpu":
       return [p.cpuModel?.socket ?? "", p.packaging ? fa.part.spec[p.packaging] : ""].filter(Boolean);
     case "motherboard":
       return [p.chipset ?? "", p.memoryType ?? "", p.formFactor ?? ""].filter(Boolean);
     case "ram":
-      return [p.memoryType ?? "", p.capacityGb !== null ? `${toFaDigits(p.capacityGb)} گیگ` : ""].filter(Boolean);
+      return [p.memoryType ?? "", p.capacityGb !== null ? b.capacity(toFaDigits(p.capacityGb)) : ""].filter(Boolean);
     case "psu":
-      return [p.watt !== null ? `${toFaDigits(p.watt)} وات` : "", p.rating ?? ""].filter(Boolean);
+      return [p.watt !== null ? b.watt(toFaDigits(p.watt)) : "", p.rating ?? ""].filter(Boolean);
     case "ssd":
-      return [p.interface ?? "", p.capacityGb !== null ? `${toFaDigits(p.capacityGb)} گیگ` : ""].filter(Boolean);
+      return [p.interface ?? "", p.capacityGb !== null ? b.capacity(toFaDigits(p.capacityGb)) : ""].filter(Boolean);
     case "case":
-      return [p.maxGpuLengthMm !== null ? `کارت تا ${toFaDigits(p.maxGpuLengthMm)} میلی‌متر` : ""].filter(Boolean);
+      return [p.maxGpuLengthMm !== null ? b.caseGpu(toFaDigits(p.maxGpuLengthMm)) : ""].filter(Boolean);
     case "cooler":
-      return [p.heightMm !== null ? `ارتفاع ${toFaDigits(p.heightMm)} میلی‌متر` : ""].filter(Boolean);
+      return [p.heightMm !== null ? b.height(toFaDigits(p.heightMm)) : ""].filter(Boolean);
     default:
       return [];
   }

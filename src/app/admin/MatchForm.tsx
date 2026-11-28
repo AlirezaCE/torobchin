@@ -59,7 +59,7 @@ export default function MatchForm({
       <Button variant="neutral" disabled={busy} onClick={() => void send({ offerId, productId: null, ignore: true })}>
         {fa.admin.ignore}
       </Button>
-      <span role="status" className="text-xs">
+      <span role="status" className="text-[13px]">
         {done === "saved" && <span className="text-ok-ink">{fa.admin.saved}</span>}
         {done === "ignored" && <span className="text-muted">{fa.admin.ignored}</span>}
         {done === "error" && <span className="text-danger-ink">{fa.admin.saveError}</span>}

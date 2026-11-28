@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
 import Skeleton from "@/components/ui/Skeleton";
@@ -16,7 +15,8 @@ import SampleBanner from "./SampleBanner";
 import BuildSummaryHeader, { buildSummaryTitle } from "./BuildSummaryHeader";
 import NoResultState from "./NoResultState";
 import SwapPanel from "./SwapPanel";
-import { buildHref, homeHref, partsMapOf, valuesFromRequest } from "@/lib/build-query";
+import { buildHref, homeHref, partsMapOf, savedBuildUrl, valuesFromRequest } from "@/lib/build-query";
+import { consumeFocusResults } from "@/lib/focus-results";
 import { fa } from "@/lib/fa";
 import { useExplain } from "@/lib/use-explain";
 import type { BuildResponse, RecCard, SwapCategory } from "@/lib/view-types";
@@ -62,6 +62,10 @@ export default function BuildResultsClient({
   const explanationOf = (id: string) => (id === "custom" ? customExplanations : recExplanations)[id];
   const explainingOf = (id: string): boolean => (id === "custom" ? customExplaining : recExplaining);
   const partsRef = useRef<HTMLDivElement>(null);
+  // after a part swap the page shows a new response: move focus to its heading
+  useEffect(() => {
+    if (consumeFocusResults()) document.getElementById("build-heading")?.focus({ preventScroll: false });
+  }, []);
   // «تعویض»: the open category + the button that opened it (focus returns there)
   const [swapCategory, setSwapCategory] = useState<SwapCategory | null>(null);
   const swapTrigger = useRef<HTMLElement | null>(null);
@@ -91,6 +95,7 @@ export default function BuildResultsClient({
   const selectedParts = useMemo(() => (selectedCard ? partsMapOf(selectedCard.parts) : {}), [selectedCard]);
   const formValues = valuesFromRequest(input);
   const editHref = homeHref(formValues);
+  const shareHref = selectedCard ? savedBuildUrl(input, selectedCard.parts) : null;
 
   const shopNames = recCards.flatMap((c) => c.parts.map((p) => p.shopName));
 
@@ -108,7 +113,7 @@ export default function BuildResultsClient({
       <BuildFilters filters={filters} values={formValues} />
 
     <div className="flex flex-col gap-4 min-w-0">
-      <BuildSummaryHeader input={input} cards={recCards} names={names} editHref={editHref} />
+      <BuildSummaryHeader input={input} cards={recCards} names={names} editHref={editHref} shareHref={shareHref} />
 
       <DataStatusLine dataStatus={dataStatus} shopNames={shopNames} />
       {dataStatus.isSample && <SampleBanner />}
@@ -136,6 +141,7 @@ export default function BuildResultsClient({
               card={card}
               title={cardTitles}
               selected={selectedCard?.id === card.id}
+              reference={selectedCard}
               explanation={explanationOf(card.id)?.text}
               explanationMethod={explanationOf(card.id)?.method ?? "template"}
               explanationLoading={explainingOf(card.id)}
@@ -192,73 +198,11 @@ export default function BuildResultsClient({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-warn-bg text-warn-ink rounded-lg p-3">
-        <p className="text-sm leading-6">
-          {scoreMode ? fa.build.estimateWarnScore : fa.build.estimateWarn}{" "}
-          <Link href="/about" className="text-brand font-bold">{fa.build.howWeCalc}</Link>
-        </p>
-        <CopyLinkButton />
-      </div>
+      <p className="text-sm leading-6 bg-warn-bg text-warn-ink rounded-lg p-3">
+        {scoreMode ? fa.build.estimateWarnScore : fa.build.estimateWarn}{" "}
+        <Link href="/about" className="text-warn-ink font-bold underline">{fa.build.howWeCalc}</Link>
+      </p>
     </div>
-    </div>
-  );
-}
-
-/** «کپی لینک این سیستم». Clipboard API first; if it is missing or refused
- *  (http, old browsers, permissions) falls back to a hidden textarea +
- *  execCommand, and as a last resort tells the user to copy the address bar. */
-function CopyLinkButton() {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-
-  const show = (next: "copied" | "failed"): void => {
-    setState(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setState("idle"), next === "copied" ? 2000 : 5000);
-  };
-
-  const legacyCopy = (text: string): boolean => {
-    try {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand("copy");
-      document.body.removeChild(ta);
-      return ok;
-    } catch {
-      return false;
-    }
-  };
-
-  const copy = (): void => {
-    const url = window.location.href;
-    const clip = navigator.clipboard;
-    if (!clip?.writeText) {
-      show(legacyCopy(url) ? "copied" : "failed");
-      return;
-    }
-    clip
-      .writeText(url)
-      .then(() => show("copied"))
-      .catch(() => show(legacyCopy(url) ? "copied" : "failed"));
-  };
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="neutral" onClick={copy}>
-        {fa.build.copyLink}
-      </Button>
-      <span role="status" className="text-xs font-bold">
-        {state === "copied" ? fa.build.copied : state === "failed" ? fa.build.copyFailed : ""}
-      </span>
     </div>
   );
 }

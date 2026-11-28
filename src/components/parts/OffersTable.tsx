@@ -18,14 +18,14 @@ export default function OffersTable({ rows }: { rows: OfferRowData[] }) {
         >
           <div>
             <p className="text-base font-bold text-ink leading-7">{row.shopName}</p>
-            <p className="text-xs text-muted">{row.shopCity}</p>
+            <p className="text-[13px] text-muted">{row.shopCity}</p>
           </div>
           <div className="min-w-0">
             <p className="text-sm text-ink leading-6 line-clamp-2" dir="auto">{row.title}</p>
-            {row.desc && <p className="text-xs text-muted">{row.desc}</p>}
+            {row.desc && <p className="text-[13px] text-muted">{row.desc}</p>}
             <span className="inline-flex gap-2 mt-1">
               {row.warranty && <Badge variant="warranty">{truncate(row.warranty, 40)}</Badge>}
-              {row.estimated && <Badge variant="estimated">قیمت تخمینی</Badge>}
+              {row.estimated && <Badge variant="estimated">{fa.build.estimatedPrice}</Badge>}
             </span>
           </div>
           <div className="flex md:flex-col items-center md:items-end justify-between gap-2">
@@ -33,11 +33,11 @@ export default function OffersTable({ rows }: { rows: OfferRowData[] }) {
               {formatToman(row.priceToman)}
             </p>
             {row.inStock ? (
-              <Button variant="outline" href={row.url} external ariaLabel={fa.part.buyFrom(row.shopName)}>
+              <Button variant="solid-sm" href={row.url} external ariaLabel={fa.part.buyFrom(row.shopName)}>
                 {fa.build.buy}
               </Button>
             ) : (
-              <Button variant="outline" disabled>
+              <Button variant="solid-sm" disabled>
                 {fa.build.outOfStock}
               </Button>
             )}

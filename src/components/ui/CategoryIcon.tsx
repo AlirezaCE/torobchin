@@ -28,7 +28,7 @@ export default function CategoryIcon({
   const Icon = ICONS[category] ?? Box;
   const s = SIZES[size];
   return (
-    <div className={`flex items-center justify-center bg-hover rounded-lg ${s.box}`}>
+    <div className={`flex items-center justify-center bg-subtle rounded-lg ${s.box}`}>
       <Icon size={s.icon} className="text-muted" />
     </div>
   );

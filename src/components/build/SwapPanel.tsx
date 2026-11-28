@@ -9,6 +9,7 @@ import Skeleton from "@/components/ui/Skeleton";
 import Spinner from "@/components/ui/Spinner";
 import { ClientApiError, fetchAlternatives } from "@/lib/api-client";
 import { buildHref, type FormValues } from "@/lib/build-query";
+import { markFocusResults } from "@/lib/focus-results";
 import { fa } from "@/lib/fa";
 import { formatDeltaToman, formatSignedFa, formatToman, toFaDigits } from "@/lib/format";
 import type {
@@ -51,11 +52,11 @@ function Deltas({ item, scoreKind }: { item: SwapAlternative; scoreKind: Alterna
     // daily mode CPU: only the build score moves
     if (scoreKind !== "daily" || item.scoreDelta === 0) return null;
     return (
-      <p className={`text-xs ${tone(item.scoreDelta)}`}>{fa.swap.score(formatSignedFa(item.scoreDelta, 1))}</p>
+      <p className={`text-[13px] ${tone(item.scoreDelta)}`}>{fa.swap.score(formatSignedFa(item.scoreDelta, 1))}</p>
     );
   }
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px]">
       {games.map((g) => (
         <li key={g.gameId} className="text-muted">
           {g.nameFa}:{" "}
@@ -127,6 +128,7 @@ export default function SwapPanel({
 
   const choose = (item: SwapAlternative): void => {
     setChosen(item.productId);
+    markFocusResults(); // the new results focus their heading when they render
     startNavigation(() => router.push(buildHref(formValues, item.parts)));
   };
 
@@ -164,14 +166,14 @@ export default function SwapPanel({
     body = (
       <>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
-          <p className="text-xs text-muted">{fa.swap.count(toFaDigits(data.items.length))}</p>
+          <p className="text-[13px] text-muted">{fa.swap.count(toFaDigits(data.items.length))}</p>
           {perf && data.items.length > 1 && (
             <div role="group" aria-label={fa.swap.sortLabel} className="flex gap-2">
               <Button variant="neutral" pressed={sort === "value"} onClick={() => setSort("value")}>
-                <span className={sort === "value" ? "font-bold text-brand" : ""}>{fa.swap.sortValue}</span>
+                {fa.swap.sortValue}
               </Button>
               <Button variant="neutral" pressed={sort === "cheapest"} onClick={() => setSort("cheapest")}>
-                <span className={sort === "cheapest" ? "font-bold text-brand" : ""}>{fa.swap.sortCheapest}</span>
+                {fa.swap.sortCheapest}
               </Button>
             </div>
           )}
@@ -192,12 +194,12 @@ export default function SwapPanel({
                     <p className="truncate text-sm text-ink" title={name}>
                       <span dir="auto">{name}</span>
                     </p>
-                    <p className="text-xs text-muted">
+                    <p className="text-[13px] text-muted">
                       {formatToman(item.priceToman)}
                       {item.isEstimated && (
                         <>
                           {" "}
-                          <Badge variant="estimated">قیمت تخمینی</Badge>
+                          <Badge variant="estimated">{fa.build.estimatedPrice}</Badge>
                         </>
                       )}
                       {" • "}
@@ -207,18 +209,18 @@ export default function SwapPanel({
                           item.priceDeltaToman > 0 ? "text-ink" : item.priceDeltaToman < 0 ? "text-ok-ink" : "text-muted"
                         }`}
                       >
-                        {delta ? `${delta} تومان` : fa.swap.samePrice}
+                        {delta ? fa.swap.deltaToman(delta) : fa.swap.samePrice}
                       </span>
                     </p>
                     <Deltas item={item} scoreKind={data.scoreKind} />
                     {item.changes.map((c) => (
-                      <p key={c.category} className="text-xs text-warn-ink">
+                      <p key={c.category} className="text-[13px] text-warn-ink">
                         {changeText(c)}
                       </p>
                     ))}
                   </div>
                   <div className="flex items-center gap-2">
-                    {navigating && chosen === item.productId && <Spinner />}
+                    {navigating && chosen === item.productId && <Spinner bare />}
                     <Button
                       variant="outline"
                       disabled={navigating}
@@ -234,7 +236,7 @@ export default function SwapPanel({
           </ul>
         )}
         {excluded.length > 0 && (
-          <div className="pt-3 text-xs text-muted">
+          <div className="pt-3 text-[13px] text-muted">
             <p className="font-bold">{fa.swap.excludedTitle}</p>
             <ul className="list-disc ps-5">
               {excluded.map(([reason, n]) => (
@@ -281,7 +283,7 @@ export default function SwapPanel({
         </div>
         <div className="px-4 py-3 overflow-y-auto overscroll-contain">
           {current && (
-            <p className="text-xs text-muted pb-2 truncate">
+            <p className="text-[13px] text-muted pb-2 truncate">
               {fa.swap.current}: <span dir="auto" className="text-ink">{current.name}</span>
               {" • "}
               {formatToman(current.priceToman)}

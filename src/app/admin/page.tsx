@@ -80,7 +80,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {rows.map((row) => (
             <div key={row.id} className="bg-surface rounded-lg p-4">
               <p className="text-sm font-bold text-ink" dir="auto">{row.title}</p>
-              <p className="text-xs text-muted mt-1">
+              <p className="text-[13px] text-muted mt-1">
                 {row.shopName} • {formatToman(row.priceToman)} • {fa.admin.current}: {row.current ?? "—"} ({row.matchMethod})
               </p>
               <MatchForm offerId={row.id} candidates={row.candidates} />
@@ -91,7 +91,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <div className="mt-8">
         <h2 className="text-lg font-bold text-ink mb-1">{fa.admin.unknownGamesTitle}</h2>
-        <p className="text-xs text-muted mb-3">{fa.admin.unknownGamesHint}</p>
+        <p className="text-[13px] text-muted mb-3">{fa.admin.unknownGamesHint}</p>
         {unknownGames.length === 0 ? (
           <div className="bg-surface rounded-lg p-6 text-sm text-muted">{fa.admin.unknownGamesEmpty}</div>
         ) : (

@@ -13,7 +13,7 @@ import type { UpgradeResponse } from "@/lib/view-types";
 function limiterPartLabel(limiter: string): string {
   if (limiter === "gpu") return fa.categories.gpu;
   if (limiter === "cpu") return fa.categories.cpu;
-  return fa.limiter.balanced.replace("گلوگاه: ", "");
+  return fa.limiter.balancedPart;
 }
 
 /** Current-system status + the upgrade options. The heading takes focus when

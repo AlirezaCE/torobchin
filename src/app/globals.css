@@ -15,10 +15,19 @@
   --color-muted: #64748b;         /* Torob --sky-500: secondary text */
   --color-disabled: #697586;      /* 4.7:1 on surface (Torob's #919eab was 2.7:1) */
   /* brand (Torob red) */
-  --color-brand: #d73948;
-  --color-brand-hover: #bd323f;
-  --color-brand-light: #f04151;
-  /* action blue (selected chips, links) */
+  /* red = actions and links ONLY (selection is neutral: --color-select).
+     --color-brand is for text/borders; filled buttons use --color-brand-fill,
+     which keeps white text readable in both themes. */
+  --color-brand: #c42f3e;
+  --color-brand-hover: #a92836;
+  --color-brand-fill: #c42f3e;
+  --color-brand-fill-hover: #a92836;
+  /* selection (chips, segmented options, the chosen recommendation card) */
+  --color-select: #1e293b;
+  --color-on-select: #ffffff;
+  /* tile behind shop photos (white photo backgrounds blend into it) */
+  --color-photo: #ffffff;
+  /* action blue (info accents) */
   --color-action: #3468cc;        /* Torob --blue-600 */
   --color-action-bg: #eff6ff;     /* --blue-50 */
   --color-action-ink: #1e40af;    /* --blue-800 */
@@ -43,20 +52,71 @@
   --color-ai-border: #e5d9f6;     /* --purple-50 */
   --color-ai-bg: #f7f2fd;         /* lighter tint of purple-50 for boxes */
   --color-ai-ink: #32175f;        /* --purple-800 */
+  --color-on-ai: #ffffff;         /* text on the AI gradient button */
 
   --font-sans: var(--font-vazirmatn), Tahoma, sans-serif;
 }
 
-/* ---- Dark theme (PART B, optional) ----------------------------------------
-   Follows the operating-system setting. Only the color VALUES change; every
-   component keeps using the same token names (bg-surface, text-ink, ...). */
+/* ---- Dark theme --------------------------------------------------------
+   Follows the operating system unless the user picked a theme with the
+   header switch (<html data-theme="light|dark">, set before first paint by the
+   inline script in layout.tsx). Only the color VALUES change; every component
+   keeps using the same token names (bg-surface, text-ink, ...).
+   The variable list appears twice on purpose (explicit dark / OS dark without
+   an explicit light) — no light-dark(): old Android browsers lack it. */
 :root {
   color-scheme: light;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark; /* native inputs, selects and scrollbars turn dark too */
+  --color-page: #0b1220;
+  --color-surface: #111a2b;
+  --color-hover: #172235;
+  --color-subtle: #1c283d;
+  --color-line: #334155;
+  --color-divider: #1e293b;
+  --color-ink: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-disabled: #8391a7;    /* 5.4:1 on surface */
+  --color-brand: #ef4b5a;       /* text / borders only — never behind white text */
+  --color-brand-hover: #f8606d;
+  --color-brand-fill: #d63a49;
+  --color-brand-fill-hover: #c42f3e;
+  --color-select: #e2e8f0;
+  --color-on-select: #0b1220;
+  --color-photo: #dfe5ee;
+  --color-action: #5b8def;
+  --color-action-bg: #172554;
+  --color-action-ink: #bfdbfe;
+  --color-info: #60a5fa;
+  --color-ok: #4caf50;
+  --color-ok-bg: #052e16;
+  --color-ok-ink: #bbf7d0;
+  --color-warn: #ffca32;
+  --color-warn-bg: #3b2a05;
+  --color-warn-ink: #fde68a;
+  --color-danger: #f43f5e;
+  --color-danger-bg: #3f0d1a;
+  --color-danger-ink: #fecdd3;
+  --color-orange: #f49342;
+  --color-guarantee-bg: #0c2d48;
+  --color-guarantee-ink: #bae6fd;
+  --color-ai: #a78bfa;
+  --color-ai-2: #c084fc;
+  --color-ai-border: #3b2a63;
+  --color-ai-bg: #1e1536;
+  --color-ai-ink: #ddd6fe;
+  --color-on-ai: #1e1536;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark; /* native inputs, selects and scrollbars turn dark too */
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --color-page: #0b1220;
     --color-surface: #111a2b;
     --color-hover: #172235;
@@ -66,9 +126,13 @@
     --color-ink: #e2e8f0;
     --color-muted: #94a3b8;
     --color-disabled: #8391a7;    /* 5.4:1 on surface */
-    --color-brand: #ef4b5a;
-    --color-brand-hover: #d73948;
-    --color-brand-light: #f8606d;
+    --color-brand: #ef4b5a;       /* text / borders only — never behind white text */
+    --color-brand-hover: #f8606d;
+    --color-brand-fill: #d63a49;
+    --color-brand-fill-hover: #c42f3e;
+    --color-select: #e2e8f0;
+    --color-on-select: #0b1220;
+    --color-photo: #dfe5ee;
     --color-action: #5b8def;
     --color-action-bg: #172554;
     --color-action-ink: #bfdbfe;
@@ -90,6 +154,7 @@
     --color-ai-border: #3b2a63;
     --color-ai-bg: #1e1536;
     --color-ai-ink: #ddd6fe;
+    --color-on-ai: #1e1536;
   }
 }
 
@@ -122,5 +187,76 @@ html, body {
 .scrollbar-none { scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
 
-input[type="range"] { accent-color: var(--color-brand); }
 input[type="checkbox"] { accent-color: var(--color-info); }
+
+/* ---- Range slider ------------------------------------------------------
+   6px track in --color-line, the filled part in --color-brand-fill growing
+   from the inline-start edge (the page is RTL: from the right). WebKit has no
+   "progress" pseudo, so the Slider component sets --fill (a percentage) and
+   the track paints a hard-stop gradient; Firefox uses ::-moz-range-progress. */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 24px;
+  margin: 0;
+  cursor: pointer;
+  --fill: 0%;
+}
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to left, var(--color-brand-fill) var(--fill), var(--color-line) var(--fill));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px; /* (6px track - 18px thumb) / 2 */
+  border-radius: 50%;
+  border: 2px solid var(--color-surface);
+  background: var(--color-brand-fill);
+  box-shadow: 0 0 0 1px var(--color-brand-fill);
+}
+input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+input[type="range"]::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-brand-fill);
+}
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--color-surface);
+  background: var(--color-brand-fill);
+  box-shadow: 0 0 0 1px var(--color-brand-fill);
+}
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+input[type="range"]:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  input[type="range"] { height: 44px; }
+}
+
+/* ---- Theme switch icon: moon in light, sun in dark (no JS, no mismatch) --- */
+.theme-icon-sun { display: none; }
+:root[data-theme="dark"] .theme-icon-sun { display: inline-block; }
+:root[data-theme="dark"] .theme-icon-moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-icon-sun { display: inline-block; }
+  :root:not([data-theme="light"]) .theme-icon-moon { display: none; }
+}

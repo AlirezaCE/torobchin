@@ -36,8 +36,8 @@ export default function SegmentedControl<T extends string | number>({
             onClick={() => {
               if (!on) onChange(o.value);
             }}
-            className={`min-w-0 min-h-8 pointer-coarse:min-h-11 px-1 py-1 rounded-md text-[12px] font-bold leading-4 transition-colors ${
-              on ? "bg-brand text-white" : "text-ink hover:bg-surface"
+            className={`min-w-0 min-h-9 pointer-coarse:min-h-11 px-1 py-1 rounded-md text-[13px] font-bold leading-5 transition-colors ${
+              on ? "bg-select text-on-select" : "text-ink hover:bg-surface"
             } disabled:cursor-wait`}
           >
             {o.label}

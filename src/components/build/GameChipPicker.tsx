@@ -1,10 +1,11 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import Chip from "@/components/ui/Chip";
 import { fa } from "@/lib/fa";
 import { toFaDigits } from "@/lib/format";
+import { matchesSearch, normalizeSearchText } from "@/lib/search-text";
 import type { MetaGame } from "@/lib/view-types";
 
 /** Shows the most popular games (+ the selected ones) and hides the rest
@@ -45,9 +46,10 @@ export default function GameChipPicker({
   }, [games, initialCount]);
 
   const hiddenCount = games.filter((g) => !top.has(g.id)).length;
-  const q = query.trim().toLowerCase();
+  // both sides are normalised: Arabic ي/ك, ZWNJ and Persian digits still match
+  const q = normalizeSearchText(query);
   const visible = expanded
-    ? games.filter((g) => !q || g.nameFa.toLowerCase().includes(q) || g.id.includes(q))
+    ? games.filter((g) => !q || matchesSearch(g.nameFa, q) || g.id.includes(q.replace(/ /g, "-")))
     : games.filter((g) => top.has(g.id) || selected.includes(g.id));
 
   return (
@@ -74,11 +76,11 @@ export default function GameChipPicker({
             </Chip>
           );
         })}
-        {expanded && visible.length === 0 && <p className="text-xs text-muted py-1">{fa.home.gameFilterEmpty}</p>}
+        {expanded && visible.length === 0 && <p className="text-[13px] text-muted py-1">{fa.home.gameFilterEmpty}</p>}
         {hiddenCount > 0 && (
           <button
             type="button"
-            className="inline-flex items-center min-h-[30px] pointer-coarse:min-h-11 px-[10px] rounded-2xl text-[13px] font-bold text-action hover:bg-action-bg"
+            className="inline-flex items-center gap-1 min-h-[30px] pointer-coarse:min-h-11 px-[10px] rounded-2xl border border-dashed border-muted text-[13px] font-bold text-ink hover:bg-hover"
             aria-expanded={expanded}
             aria-controls={listId}
             onClick={() => {
@@ -87,6 +89,7 @@ export default function GameChipPicker({
             }}
           >
             {expanded ? fa.home.lessItems : fa.home.moreItems(toFaDigits(hiddenCount))}
+            <ChevronDown size={14} className={`transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
         )}
       </div>

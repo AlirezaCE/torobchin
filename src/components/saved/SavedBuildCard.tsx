@@ -39,13 +39,13 @@ export default function SavedBuildCard({
   return (
     <article
       aria-label={name}
-      className={`bg-surface rounded-lg p-4 h-full flex flex-col gap-3 ${selected ? "outline outline-2 outline-brand" : ""}`}
+      className={`bg-surface rounded-lg p-4 h-full flex flex-col gap-3 ${selected ? "outline outline-2 outline-select" : ""}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={CARD_VARIANT[build.badge] ?? "neutral"}>{build.title}</Badge>
-            <time dateTime={build.savedAt} title={exactDateFa(build.savedAt)} className="text-xs text-muted">
+            <time dateTime={build.savedAt} title={exactDateFa(build.savedAt)} className="text-[13px] text-muted">
               {fa.saved.savedAgo(relativeTimeFa(new Date(build.savedAt)))}
             </time>
           </div>
@@ -80,7 +80,7 @@ export default function SavedBuildCard({
             <li key={g.gameId} className="flex items-center justify-between gap-3">
               <span className="text-ink min-w-0 truncate">{g.nameFa}</span>
               <span className="flex items-center gap-1.5 shrink-0">
-                {g.approx && <span className="text-[11px] text-muted">{fa.build.approxBadge}</span>}
+                {g.approx && <span className="text-[13px] text-muted">{fa.build.approxBadge}</span>}
                 <span className="font-bold text-ink">{fa.build.fpsLine(toFaDigits(g.fps))}</span>
               </span>
             </li>
@@ -103,7 +103,7 @@ export default function SavedBuildCard({
           {build.specs.map((r) => (
             <div key={r.key} className="flex items-baseline justify-between gap-3 border-b border-divider pb-1 last:border-0">
               <dt className="text-muted shrink-0">{r.label}</dt>
-              <dd className="text-ink font-bold text-left min-w-0 truncate" title={r.value}>
+              <dd className="text-ink font-bold text-end min-w-0 truncate" title={r.value}>
                 {r.latin ? <bdi>{r.value}</bdi> : r.value}
               </dd>
             </div>

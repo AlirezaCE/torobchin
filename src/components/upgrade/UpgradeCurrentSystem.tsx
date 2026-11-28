@@ -105,7 +105,7 @@ export default function UpgradeCurrentSystem({
               value={form.caseGpu}
               onChange={(e) => update({ caseGpu: e.target.value })}
             />
-            <span id={caseGpuHintId} className="text-xs text-muted">{fa.common.mm}</span>
+            <span id={caseGpuHintId} className="text-[13px] text-muted">{fa.common.mm}</span>
           </div>
         </div>
       </div>

@@ -125,6 +125,22 @@ export function partsMapOf(parts: { category: string; productId: string }[]): Bu
   return out;
 }
 
+/** The /build URL that reopens EXACTLY this card (request + its parts), for
+ *  saved builds: it goes through the custom-build path, so the recommender is
+ *  not re-run and the same parts come back. null when the parts cannot form a
+ *  valid `parts=` value (a required part missing, or the value too long) —
+ *  the caller then keeps the plain current URL. */
+export function savedBuildUrl(
+  request: Parameters<typeof valuesFromRequest>[0],
+  parts: { category: string; productId: string }[],
+): string | null {
+  const map = partsMapOf(parts);
+  if (!REQUIRED_PARTS.every((c) => map[c])) return null;
+  const value = formatPartsParam(map);
+  if (value.length > 1200 || !parsePartsParam(value)) return null;
+  return buildHref(valuesFromRequest(request), map);
+}
+
 /** Read a `parts` URL value. Missing -> undefined; anything malformed (unknown
  *  category, bad id, duplicate, a required part missing) -> null. */
 export function parsePartsParam(raw: unknown): BuildPartsMap | null | undefined {

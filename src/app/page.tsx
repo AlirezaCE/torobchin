@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import Container from "@/components/layout/Container";
 import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
 import HomeClient from "@/components/build/HomeClient";
 import HomeHero from "@/components/build/HomeHero";
+import HomeSample, { SampleFreshness } from "@/components/build/HomeSample";
 import { getMeta } from "@/lib/api";
 import { parseHomeQuery } from "@/lib/build-query";
 import { fa } from "@/lib/fa";
@@ -46,13 +48,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
         initialValues={initialValues}
       />
 
+      {/* price freshness (from the sample build): streams in, nothing if the API is down */}
+      <Suspense fallback={null}>
+        <SampleFreshness />
+      </Suspense>
+
       <div className="mt-10 mb-8">
         <SectionTitle>{fa.home.howTitle}</SectionTitle>
         <div className="grid md:grid-cols-3 gap-4">
           {fa.home.how.map((item, i) => (
             <Card key={item.title}>
               <div className="flex items-center gap-3 mb-2">
-                <span className="w-8 h-8 rounded-full bg-brand text-white font-bold flex items-center justify-center">
+                <span className="w-8 h-8 rounded-full bg-brand-fill text-white font-bold flex items-center justify-center">
                   {toFaDigits(i + 1)}
                 </span>
                 <p className="text-base font-bold text-ink">{item.title}</p>
@@ -62,6 +69,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
           ))}
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <HomeSample />
+      </Suspense>
     </Container>
   );
 }

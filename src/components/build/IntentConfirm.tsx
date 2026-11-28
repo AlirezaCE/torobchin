@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Badge from "@/components/ui/Badge";
@@ -28,6 +29,11 @@ export default function IntentConfirm({
   onEdit: (p: IntentParsed) => void;
 }) {
   const router = useRouter();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // the confirmation just appeared: put keyboard / screen-reader focus on it
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
   const apps = parsed.apps ?? [];
 
   const goWithApps = (over: { apps?: string[] }): void => {
@@ -39,7 +45,9 @@ export default function IntentConfirm({
 
   return (
     <div className="bg-surface rounded-lg p-4 mt-4">
-      <p className="text-sm font-bold text-ink mb-3">{fa.home.understood}</p>
+      <h2 ref={headingRef} tabIndex={-1} className="text-sm font-bold text-ink mb-3 focus:outline-none">
+        {fa.home.understood}
+      </h2>
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <Badge variant="target">{formatMillions(parsed.budgetToman)}</Badge>
         {parsed.usage === "daily" && <Badge variant="target">{fa.home.usage.daily}</Badge>}
@@ -62,7 +70,7 @@ export default function IntentConfirm({
       {approximations.length > 0 && (
         <div className="mb-4 flex flex-col gap-1">
           {approximations.map((a) => (
-            <p key={`${a.gameId}-${a.title}`} className="text-xs text-muted leading-5">
+            <p key={`${a.gameId}-${a.title}`} className="text-[13px] text-muted leading-5">
               {fa.home.approxLine(a.title, tierNames[a.tier] ?? a.tier, a.source)}
             </p>
           ))}
@@ -85,7 +93,7 @@ export default function IntentConfirm({
       </div>
       {parsed.mode === "upgrade" && (
         <p className="text-sm mt-3">
-          <Link href="/upgrade" className="text-brand">{fa.home.seemsUpgrade}</Link>
+          <Link href="/upgrade" className="text-brand hover:underline">{fa.home.seemsUpgrade}</Link>
         </p>
       )}
     </div>

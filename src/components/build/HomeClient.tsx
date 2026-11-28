@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Card from "@/components/ui/Card";
 import Spinner from "@/components/ui/Spinner";
+import { isAbortError, useLatestRequest } from "@/lib/use-latest-request";
 import PresetChips from "./PresetChips";
 import BuildForm from "./BuildForm";
 import AiSearchBar from "./AiSearchBar";
@@ -56,6 +57,7 @@ export default function HomeClient({
 }) {
   const [values, setValues] = useState<FormValues>(initialValues);
   const [intent, setIntent] = useState<IntentState>({ status: "idle" });
+  const latest = useLatestRequest(); // an older reply can never overwrite a newer one
   const gameNames: Record<string, string> = Object.fromEntries((games ?? []).map((g) => [g.id, g.nameFa]));
   const tierNames: Record<string, string> = Object.fromEntries((tiers ?? []).map((t) => [t.id, t.nameFa]));
 
@@ -91,19 +93,23 @@ export default function HomeClient({
   };
 
   const handleIntent = (text: string): void => {
+    const ticket = latest.start(); // aborts the previous request, if any
     setIntent({ status: "loading" });
     fetch("/api/intent", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
+      signal: ticket.signal,
     })
       .then(async (r) => {
+        if (!ticket.isLatest()) return;
         if (r.status === 429) {
           setIntent({ status: "rateLimited" });
           return;
         }
         if (!r.ok) throw new Error("intent");
         const data = (await r.json()) as IntentResponse;
+        if (!ticket.isLatest()) return;
         if (data.ok) {
           setIntent({ status: "done", parsed: data.parsed, approximations: data.approximations ?? [] });
           return;
@@ -124,7 +130,10 @@ export default function HomeClient({
         }
         setIntent({ status: "failed" });
       })
-      .catch(() => setIntent({ status: "failed" }));
+      .catch((err: unknown) => {
+        if (isAbortError(err) || !ticket.isLatest()) return;
+        setIntent({ status: "failed" });
+      });
   };
 
   const editFromIntent = (p: IntentParsed): void => {
@@ -136,35 +145,41 @@ export default function HomeClient({
     <>
       <div className="max-w-[680px] mx-auto mt-6">
         <AiSearchBar onSubmit={handleIntent} busy={intent.status === "loading"} />
-        {intent.status === "loading" && (
-          <div className="flex justify-center mt-4">
-            <Spinner />
-          </div>
-        )}
-        {intent.status === "done" && (
-          <IntentConfirm
-            parsed={intent.parsed}
-            approximations={intent.approximations}
-            gameNames={gameNames}
-            tierNames={tierNames}
-            appNames={Object.fromEntries((apps ?? []).map((a) => [a.id, a.nameFa]))}
-            onEdit={editFromIntent}
-          />
-        )}
-        {intent.status === "needBudget" && (
-          <p className="text-sm text-action-ink mt-4 leading-6">{fa.home.intentNeedBudget}</p>
-        )}
-        {intent.status === "needWorkload" && (
-          <p className="text-sm text-action-ink mt-4 leading-6">{fa.home.intentNeedWorkload}</p>
-        )}
-        {intent.status === "needWorkloadAndBudget" && (
-          <p className="text-sm text-action-ink mt-4 leading-6">{fa.home.intentNeedWorkloadAndBudget}</p>
-        )}
+        {/* progress, the confirmation and the "pick it in the form" hints are
+            announced politely (the region exists before its content does) */}
+        <div role="status">
+          {intent.status === "loading" && (
+            <div className="flex justify-center mt-4">
+              <Spinner bare />
+              <span className="sr-only">{fa.common.loading}</span>
+            </div>
+          )}
+          {intent.status === "done" && (
+            <IntentConfirm
+              parsed={intent.parsed}
+              approximations={intent.approximations}
+              gameNames={gameNames}
+              tierNames={tierNames}
+              appNames={Object.fromEntries((apps ?? []).map((a) => [a.id, a.nameFa]))}
+              onEdit={editFromIntent}
+            />
+          )}
+          {intent.status === "needBudget" && (
+            <p className="text-sm text-action-ink mt-4 leading-6">{fa.home.intentNeedBudget}</p>
+          )}
+          {intent.status === "needWorkload" && (
+            <p className="text-sm text-action-ink mt-4 leading-6">{fa.home.intentNeedWorkload}</p>
+          )}
+          {intent.status === "needWorkloadAndBudget" && (
+            <p className="text-sm text-action-ink mt-4 leading-6">{fa.home.intentNeedWorkloadAndBudget}</p>
+          )}
+        </div>
+        {/* failures interrupt: role="alert" */}
         {intent.status === "failed" && (
-          <p className="text-sm text-danger-ink mt-4 leading-6">{fa.home.intentFailed}</p>
+          <p role="alert" className="text-sm text-danger-ink mt-4 leading-6">{fa.home.intentFailed}</p>
         )}
         {intent.status === "rateLimited" && (
-          <p className="text-sm text-danger-ink mt-4 leading-6">{fa.home.tooManyRequests}</p>
+          <p role="alert" className="text-sm text-danger-ink mt-4 leading-6">{fa.home.tooManyRequests}</p>
         )}
       </div>
 
@@ -176,7 +191,7 @@ export default function HomeClient({
 
       <div className="flex items-center gap-3 max-w-[680px] mx-auto my-6">
         <span className="flex-1 h-px bg-line" aria-hidden="true" />
-        <span className="text-xs text-muted">{fa.home.or}</span>
+        <span className="text-[13px] text-muted">{fa.home.or}</span>
         <span className="flex-1 h-px bg-line" aria-hidden="true" />
       </div>
 

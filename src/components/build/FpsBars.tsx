@@ -63,10 +63,10 @@ export default function FpsBars({
             )}
           </div>
           {/* visible on phones too (the old version hid this in a hover tooltip) */}
-          <p className="text-xs text-muted mt-1">{fa.build.fpsRange(toFaDigits(row.low), toFaDigits(row.high))}</p>
+          <p className="text-[13px] text-muted mt-1">{fa.build.fpsRange(toFaDigits(row.low), toFaDigits(row.high))}</p>
         </div>
       ))}
-      {target !== null && <p className="text-xs text-muted">{fa.build.fpsTargetLegend(toFaDigits(target))}</p>}
+      {target !== null && <p className="text-[13px] text-muted">{fa.build.fpsTargetLegend(toFaDigits(target))}</p>}
     </div>
   );
 }

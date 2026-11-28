@@ -33,7 +33,7 @@ export default function Badge({
   children: ReactNode;
 }) {
   return (
-    <span className={`inline-flex items-center min-h-6 px-[6px] py-[2px] rounded-2xl text-xs ${VARIANT[variant]}`}>
+    <span className={`inline-flex items-center min-h-6 px-2 py-0.5 rounded-2xl text-[13px] leading-5 ${VARIANT[variant]}`}>
       {children}
     </span>
   );

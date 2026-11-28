@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { fa } from "@/lib/fa";
+import { savedBuildUrl } from "@/lib/build-query";
 import { createSnapshot, savedBuildId } from "@/lib/saved-builds";
 import { deleteSavedBuild, saveBuild, useSavedBuilds, useSavedBuildsAvailable } from "@/lib/use-saved-builds";
 import type { BuildRequest, RecCard } from "@/lib/view-types";
@@ -37,7 +38,9 @@ export default function SaveBuildButton({
       if (deleteSavedBuild(id)) setAnnounce(fa.saved.announceRemoved);
       return;
     }
-    const url = `${window.location.pathname}${window.location.search}`;
+    // the card's own parts are part of the URL, so reopening a saved build
+    // shows these parts again instead of re-running the recommender
+    const url = savedBuildUrl(request, card.parts) ?? `${window.location.pathname}${window.location.search}`;
     if (saveBuild(createSnapshot({ card, request, title, summary, url }))) setAnnounce(fa.saved.announceSaved);
   };
 

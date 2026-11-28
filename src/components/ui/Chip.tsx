@@ -15,8 +15,8 @@ export default function Chip({
     // 30px on desktop, 44px tap target on touch screens
     "inline-flex items-center gap-1 shrink-0 min-h-[30px] pointer-coarse:min-h-11 px-[10px] py-[3px] rounded-2xl border text-[13px] font-bold whitespace-nowrap transition-colors",
     selected
-      ? "bg-brand border-brand text-white"
-      : "border-line bg-surface text-ink hover:border-muted",
+      ? "bg-select border-select text-on-select"
+      : "border-line bg-surface text-ink enabled:hover:border-muted",
     onClick ? "cursor-pointer" : "",
     disabled ? "opacity-50 cursor-not-allowed" : "",
   ]

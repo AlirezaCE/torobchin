@@ -72,9 +72,18 @@ export default function BuildForm({
     }
   };
 
+  const submittable = isSubmittable(values);
+
+  // the first step that is still incomplete (usage, then games / software)
+  const focusIncompleteStep = (): void => {
+    const step = values.usage === null ? "usage" : values.usage === "gaming" ? "games" : "apps";
+    document.querySelector<HTMLElement>(`[data-step="${step}"] button:not(:disabled), [data-step="${step}"] input`)?.focus();
+  };
+
   const submit = (): void => {
-    if (!isSubmittable(values)) {
+    if (!submittable) {
       setShowHint(true);
+      focusIncompleteStep();
       return;
     }
     startTransition(() => {
@@ -105,7 +114,7 @@ export default function BuildForm({
 
       <div>
         <p className="text-sm font-bold text-ink mb-2">{fa.home.usageQuestion}</p>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={fa.home.usageQuestion}>
+        <div data-step="usage" className="flex flex-wrap gap-2" role="group" aria-label={fa.home.usageQuestion}>
           {USAGES.map((u) => (
             <Chip key={u} selected={values.usage === u} onClick={() => setUsage(u)}>
               {fa.home.usage[u]}
@@ -116,7 +125,7 @@ export default function BuildForm({
 
       {values.usage === "gaming" && (
         <div className="flex flex-col gap-4">
-          <div>
+          <div data-step="games">
             <p id={gamesQuestionId} className="text-sm font-bold text-ink mb-2">{fa.home.gamesQuestion}</p>
             {games === null ? (
               <p className="text-sm text-danger-ink">{fa.common.error}</p>
@@ -150,7 +159,7 @@ export default function BuildForm({
       )}
 
       {values.usage === "work" && (
-        <div>
+        <div data-step="apps">
           <p className="text-sm font-bold text-ink mb-2">{fa.home.appsQuestion}</p>
           {apps === null ? (
             <p className="text-sm text-danger-ink">{fa.common.error}</p>
@@ -173,20 +182,22 @@ export default function BuildForm({
 
       {values.usage === "daily" && <p className="text-sm text-ink leading-6">{fa.home.dailyNote}</p>}
 
-      <p className="text-xs text-muted leading-5">{fa.home.filtersLater}</p>
+      <p className="text-[13px] text-muted leading-5">{fa.home.filtersLater}</p>
 
       <div className="flex flex-col gap-2">
-        <Button variant="primary" fullWidth onClick={submit} disabled={isPending}>
+        {/* until a purpose and a game / software are chosen the button looks
+            inactive but stays clickable: the click says what is missing */}
+        <Button variant="primary" fullWidth onClick={submit} disabled={isPending} inactive={!submittable && !isPending}>
           {isPending ? fa.common.loading : fa.home.submit}
         </Button>
-        {showHint && !isSubmittable(values) && (
+        {showHint && !submittable && (
           <p className="text-sm text-danger-ink" role="alert">{hint}</p>
         )}
       </div>
 
       <p className="text-sm text-muted">
         {fa.home.upgradeHint}{" "}
-        <Link href="/upgrade" className="text-brand">{fa.home.upgradeLink}</Link>
+        <Link href="/upgrade" className="text-brand hover:underline">{fa.home.upgradeLink}</Link>
       </p>
     </div>
   );

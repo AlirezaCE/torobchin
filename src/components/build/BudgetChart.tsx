@@ -118,9 +118,9 @@ export default function BudgetChart({
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <p className="text-[11px] text-muted text-center -mt-1">{fa.build.chartAxisBudget}</p>
+      <p className="text-[13px] text-muted text-center -mt-1">{fa.build.chartAxisBudget}</p>
       {/* legend in the page direction (RTL): shape + name, never colour alone */}
-      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-muted">
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[13px] text-muted">
         <span className="inline-flex items-center gap-1.5">
           <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" className="shrink-0">
             <line x1="8" y1="0" x2="8" y2="12" stroke="var(--color-brand)" strokeWidth="2" strokeDasharray="3 2" />

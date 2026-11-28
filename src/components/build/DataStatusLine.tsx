@@ -54,7 +54,7 @@ export default function DataStatusLine({
     shopNames.length > 0 &&
     shopNames.every((n) => TOROB_NAMES.has(n.trim().toLowerCase()));
   return (
-    <p className="text-xs text-muted">
+    <p className="text-[13px] text-muted">
       {onlyTorob ? fa.build.dataStatusTorob(ago) : fa.build.dataStatus(toFaDigits(dataStatus.shops), ago)}
     </p>
   );

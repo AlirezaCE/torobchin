@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import Container from "@/components/layout/Container";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import Button from "@/components/ui/Button";
-import FilterSidebar, { ResultsControls } from "@/components/parts/FilterSidebar";
+import PartsListing from "@/components/parts/FilterSidebar";
 import ProductCard from "@/components/parts/ProductCard";
 import { SHARED_REVALIDATE_S, fetchJson } from "@/lib/api";
 import type { FilterOptions, PartsResult } from "@/lib/view-types";
@@ -75,6 +75,10 @@ export default async function PartsPage({
     return `/parts/${category}${qs ? `?${qs}` : ""}`;
   };
 
+  // the «قدرت نسبی» bars are scaled to the strongest item of THIS list
+  const perfs = result.items.map((p) => p.perfIndex).filter((v): v is number => v !== null);
+  const maxPerf = perfs.length > 0 ? Math.max(...perfs) : null;
+
   return (
     <Container>
       <Breadcrumbs
@@ -86,7 +90,7 @@ export default async function PartsPage({
       />
       <div className="flex items-baseline gap-3">
         <h1 className="text-xl font-bold text-ink">{fa.parts.listTitle(fa.categories[category] ?? category)}</h1>
-        <span className="text-xs text-muted">{fa.parts.count(toFaDigits(result.total))}</span>
+        <span className="text-[13px] text-muted">{fa.parts.count(toFaDigits(result.total))}</span>
       </div>
 
       <div className="flex flex-wrap gap-2 mt-4">
@@ -95,7 +99,7 @@ export default async function PartsPage({
             key={cat}
             href={`/parts/${cat}`}
             className={`inline-flex items-center min-h-[30px] px-[10px] py-[3px] rounded-2xl border text-[13px] font-bold ${
-              cat === category ? "bg-brand border-brand text-white" : "border-line bg-surface text-ink"
+              cat === category ? "bg-select border-select text-on-select" : "border-line bg-surface text-ink hover:border-muted"
             }`}
           >
             {fa.categories[cat]}
@@ -103,38 +107,34 @@ export default async function PartsPage({
         ))}
       </div>
 
-      <div className="flex flex-col md:flex-row gap-4 mt-4 items-start">
-        <FilterSidebar category={category} options={options} />
-        <div className="flex-1 min-w-0 w-full">
-          <ResultsControls category={category} sort={flat("sort") ?? ""} />
-          {result.items.length === 0 ? (
-            <div className="bg-surface rounded-lg p-6 text-sm text-muted">{fa.parts.empty}</div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {result.items.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
-          )}
-          {result.pages > 1 && (
-            <div className="flex items-center justify-between mt-6">
-              {result.page > 1 ? (
-                <Button variant="neutral" href={pageHref(result.page - 1)}>{fa.parts.prev}</Button>
-              ) : (
-                <Button variant="neutral" disabled>{fa.parts.prev}</Button>
-              )}
-              <span className="text-xs text-muted">
-                {fa.parts.page(toFaDigits(result.page), toFaDigits(result.pages))}
-              </span>
-              {result.page < result.pages ? (
-                <Button variant="neutral" href={pageHref(result.page + 1)}>{fa.parts.next}</Button>
-              ) : (
-                <Button variant="neutral" disabled>{fa.parts.next}</Button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+      <PartsListing category={category} options={options} sort={flat("sort") ?? ""}>
+        {result.items.length === 0 ? (
+          <div className="bg-surface rounded-lg p-6 text-sm text-muted">{fa.parts.empty}</div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            {result.items.map((p) => (
+              <ProductCard key={p.id} product={p} maxPerf={maxPerf} />
+            ))}
+          </div>
+        )}
+        {result.pages > 1 && (
+          <div className="flex items-center justify-between mt-6">
+            {result.page > 1 ? (
+              <Button variant="neutral" href={pageHref(result.page - 1)}>{fa.parts.prev}</Button>
+            ) : (
+              <Button variant="neutral" disabled>{fa.parts.prev}</Button>
+            )}
+            <span className="text-[13px] text-muted">
+              {fa.parts.page(toFaDigits(result.page), toFaDigits(result.pages))}
+            </span>
+            {result.page < result.pages ? (
+              <Button variant="neutral" href={pageHref(result.page + 1)}>{fa.parts.next}</Button>
+            ) : (
+              <Button variant="neutral" disabled>{fa.parts.next}</Button>
+            )}
+          </div>
+        )}
+      </PartsListing>
       <div className="h-8" />
     </Container>
   );

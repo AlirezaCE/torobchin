@@ -63,7 +63,7 @@ export default function BuildFilters({
             options={filters.ram.map((r) => ({ value: r, label: fa.build.filters.ramShort(toFaDigits(r)) }))}
           />
           {lowestRam > 16 && (
-            <p className="text-xs text-muted leading-5 mt-1.5">{fa.build.filters.ramNeed(toFaDigits(lowestRam))}</p>
+            <p className="text-[13px] text-muted leading-5 mt-1.5">{fa.build.filters.ramNeed(toFaDigits(lowestRam))}</p>
           )}
         </div>
 
@@ -81,7 +81,7 @@ export default function BuildFilters({
                 label: (
                   <span className="flex flex-col items-center">
                     <span dir="ltr">{r}</span>
-                    <span className="text-[11px] font-normal opacity-80">
+                    <span className="text-[13px] font-normal opacity-80">
                       {r === "1080p" ? fa.build.filters.res1080Name : fa.build.filters.res1440Name}
                     </span>
                   </span>
@@ -109,7 +109,7 @@ export default function BuildFilters({
         )}
 
         {isPending && (
-          <div className="flex items-center gap-2 text-xs text-muted" aria-live="polite">
+          <div className="flex items-center gap-2 text-[13px] text-muted" aria-live="polite">
             <Spinner />
             <span>{fa.common.loading}</span>
           </div>
