@@ -1,5 +1,5 @@
 import Badge from "@/components/ui/Badge";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
 import { toFaDigits } from "@/lib/format";
 
 export type FpsBarRow = {
@@ -41,9 +41,9 @@ export default function FpsBars({
           <div className="flex items-center justify-between">
             <span className="text-sm text-ink">{row.nameFa}</span>
             <span className="flex items-center gap-2">
-              <span className="text-sm font-bold text-ink">{fa.build.fpsApprox(toFaDigits(row.fps))}</span>
-              {row.approx && <Badge variant="estimated">{fa.build.approxBadge}</Badge>}
-              {row.vramShort && <Badge variant="danger">{fa.build.vramShort}</Badge>}
+              <span className="text-sm font-bold text-ink">{faBuild.fpsApprox(toFaDigits(row.fps))}</span>
+              {row.approx && <Badge variant="estimated">{faBuild.approxBadge}</Badge>}
+              {row.vramShort && <Badge variant="danger">{faBuild.vramShort}</Badge>}
             </span>
           </div>
           <div className="relative h-2 bg-subtle rounded-full mt-1" aria-hidden="true">
@@ -63,10 +63,10 @@ export default function FpsBars({
             )}
           </div>
           {/* visible on phones too (the old version hid this in a hover tooltip) */}
-          <p className="text-[13px] text-muted mt-1">{fa.build.fpsRange(toFaDigits(row.low), toFaDigits(row.high))}</p>
+          <p className="text-[13px] text-muted mt-1">{faBuild.fpsRange(toFaDigits(row.low), toFaDigits(row.high))}</p>
         </div>
       ))}
-      {target !== null && <p className="text-[13px] text-muted">{fa.build.fpsTargetLegend(toFaDigits(target))}</p>}
+      {target !== null && <p className="text-[13px] text-muted">{faBuild.fpsTargetLegend(toFaDigits(target))}</p>}
     </div>
   );
 }

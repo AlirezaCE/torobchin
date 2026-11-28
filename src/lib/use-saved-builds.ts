@@ -8,16 +8,21 @@
 import { useSyncExternalStore } from "react";
 import {
   SAVED_BUILDS_KEY,
-  addSaved,
   parseSaved,
-  removeSaved,
-  serializeSaved,
+  removeFromRaw,
+  saveIntoRaw,
   type SavedBuild,
 } from "@/lib/saved-builds";
 
 const EMPTY: SavedBuild[] = [];
 const listeners = new Set<() => void>();
 
+// getSnapshot runs on every render/store check of every subscriber (Header,
+// each SaveBuildButton): it must not touch localStorage or JSON.parse each
+// time. The parsed list is cached and dropped only in emit() (our own writes),
+// on the `storage` event (other tabs) and when the first subscriber attaches
+// (nothing was listening in between).
+let cacheFresh = false;
 let cachedRaw: string | null = null;
 let cachedList: SavedBuild[] = EMPTY;
 let available: boolean | null = null;
@@ -43,18 +48,21 @@ function isAvailable(): boolean {
   return available;
 }
 
-function getSnapshot(): SavedBuild[] {
+export function getSavedBuildsSnapshot(): SavedBuild[] {
+  if (cacheFresh) return cachedList;
   const raw = readRaw();
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     cachedList = raw ? parseSaved(raw) : EMPTY;
   }
+  cacheFresh = true;
   return cachedList;
 }
 
 const getServerSnapshot = (): SavedBuild[] => EMPTY;
 
 function emit(): void {
+  cacheFresh = false;
   for (const l of listeners) l();
 }
 
@@ -65,16 +73,20 @@ function onStorage(e: StorageEvent): void {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  if (listeners.size === 1) window.addEventListener("storage", onStorage);
+  if (listeners.size === 1) {
+    cacheFresh = false; // storage may have changed while nobody listened
+    window.addEventListener("storage", onStorage);
+  }
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) window.removeEventListener("storage", onStorage);
   };
 }
 
-function write(list: SavedBuild[]): boolean {
+/** Read-modify-write on the raw stored JSON (fresh read, never the cache). */
+function write(update: (raw: string | null) => string): boolean {
   try {
-    window.localStorage.setItem(SAVED_BUILDS_KEY, serializeSaved(list));
+    window.localStorage.setItem(SAVED_BUILDS_KEY, update(readRaw()));
   } catch {
     return false; // quota / private mode: keep the old list
   }
@@ -84,7 +96,7 @@ function write(list: SavedBuild[]): boolean {
 
 /** Saved builds, newest first. [] on the server and during hydration. */
 export function useSavedBuilds(): SavedBuild[] {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(subscribe, getSavedBuildsSnapshot, getServerSnapshot);
 }
 
 const noopSubscribe = () => () => {};
@@ -105,9 +117,9 @@ export function useHydrated(): boolean {
 }
 
 export function saveBuild(build: SavedBuild): boolean {
-  return write(addSaved(getSnapshot(), build));
+  return write((raw) => saveIntoRaw(raw, build));
 }
 
 export function deleteSavedBuild(id: string): boolean {
-  return write(removeSaved(getSnapshot(), id));
+  return write((raw) => removeFromRaw(raw, id));
 }

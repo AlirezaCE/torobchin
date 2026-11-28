@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import Badge, { type BadgeVariant } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import { fa } from "@/lib/fa";
+import { faSaved } from "@/lib/fa/saved";
 import { relativeTimeFa } from "@/lib/format";
 import { compareRows, type CompareRow, type SavedBuild } from "@/lib/saved-builds";
 
@@ -14,8 +14,8 @@ const CARD_VARIANT: Record<string, BadgeVariant> = { value: "value", best: "best
 function groupLabel(row: CompareRow, prev: CompareRow | undefined): string | null {
   const g = (r: CompareRow | undefined) => (r?.group === "game" || r?.group === "app" ? "workload" : r?.group);
   if (g(row) === g(prev)) return null;
-  if (g(row) === "workload") return fa.saved.groupWorkload;
-  if (row.group === "part") return fa.saved.groupParts;
+  if (g(row) === "workload") return faSaved.groupWorkload;
+  if (row.group === "part") return faSaved.groupParts;
   return null;
 }
 
@@ -30,20 +30,20 @@ export default function CompareTable({ builds, onClose }: { builds: SavedBuild[]
     <Card>
       <div className="flex items-center justify-between gap-3 mb-3">
         <h2 id="compare-title" tabIndex={-1} className="text-base font-bold text-ink outline-none">
-          {fa.saved.compareTitle}
+          {faSaved.compareTitle}
         </h2>
         <Button variant="neutral" onClick={onClose}>
-          {fa.saved.compareClose}
+          {faSaved.compareClose}
         </Button>
       </div>
-      <p className="text-[13px] text-muted mb-2 md:hidden">{fa.saved.compareScrollHint}</p>
+      <p className="text-[13px] text-muted mb-2 md:hidden">{faSaved.compareScrollHint}</p>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="compare-title">
         <table className="w-full min-w-[520px] text-sm border-separate border-spacing-0">
-          <caption className="sr-only">{fa.saved.compareTitle}</caption>
+          <caption className="sr-only">{faSaved.compareTitle}</caption>
           <thead>
             <tr>
               <th scope="col" className={`${STICKY} bg-surface w-28 md:w-36 p-2 text-start align-bottom text-[13px] font-normal text-muted`}>
-                {fa.saved.compareCorner}
+                {faSaved.compareCorner}
               </th>
               {builds.map((b) => (
                 <th key={b.id} scope="col" className="p-2 text-start align-top font-normal min-w-40">
@@ -53,7 +53,7 @@ export default function CompareTable({ builds, onClose }: { builds: SavedBuild[]
                     </span>
                     <span className="text-[13px] font-bold text-ink leading-5">{b.summary}</span>
                     <time dateTime={b.savedAt} className="text-[13px] text-muted">
-                      {fa.saved.savedAgo(relativeTimeFa(new Date(b.savedAt)))}
+                      {faSaved.savedAgo(relativeTimeFa(new Date(b.savedAt)))}
                     </time>
                   </div>
                 </th>
@@ -88,14 +88,14 @@ export default function CompareTable({ builds, onClose }: { builds: SavedBuild[]
                           className={`p-2 align-top border-b border-divider ${low ? "bg-ok-bg" : ""}`}
                         >
                           {cell === null ? (
-                            <span className="text-muted">{fa.saved.missing}</span>
+                            <span className="text-muted">{faSaved.missing}</span>
                           ) : (
                             <div className="flex flex-col gap-0.5 min-w-0">
                               <span className="flex flex-wrap items-center gap-1.5">
                                 <span className={low ? "font-bold text-ok-ink" : row.group === "total" ? "font-bold text-ink" : "text-ink"}>
                                   {cell.latin ? <bdi>{cell.text}</bdi> : cell.text}
                                 </span>
-                                {low && <Badge variant="cheapest">{fa.saved.lowest}</Badge>}
+                                {low && <Badge variant="cheapest">{faSaved.lowest}</Badge>}
                               </span>
                               {cell.sub && (
                                 <span className="text-[13px] text-muted line-clamp-2 max-w-56" dir="auto" title={cell.sub}>

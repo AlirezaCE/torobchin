@@ -2,7 +2,10 @@
 // recommendation card as it looked on the save date (prices included); the
 // browser store lives in use-saved-builds.ts. Nothing here touches `window`,
 // so it is unit-tested in the node environment.
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faCategories } from "@/lib/fa/common";
+import { faSaved } from "@/lib/fa/saved";
+import { faUpgrade } from "@/lib/fa/upgrade";
 import { formatToman, toFaDigits } from "@/lib/format";
 import type { BuildRequest, CardSpecs, RecCard } from "@/lib/view-types";
 
@@ -49,8 +52,8 @@ export type SavedBuild = {
 /** 1000 GB -> «۱ ترابایت», 512 -> «۵۱۲ گیگابایت». */
 function capacityFa(gb: number | null): string | null {
   if (gb === null) return null;
-  if (gb >= 1000 && gb % 1000 === 0) return fa.build.specs.tb(toFaDigits(gb / 1000));
-  return fa.build.specs.gb(toFaDigits(gb));
+  if (gb >= 1000 && gb % 1000 === 0) return faBuild.specs.tb(toFaDigits(gb / 1000));
+  return faBuild.specs.gb(toFaDigits(gb));
 }
 
 function joinSpec(type: string | null, gb: number | null): string {
@@ -60,12 +63,12 @@ function joinSpec(type: string | null, gb: number | null): string {
 /** The four «what each part is» rows of a card, in display order. */
 export function specRowsOf(specs: CardSpecs): SavedSpecRow[] {
   return [
-    { key: "ram", label: fa.build.specs.ram, value: joinSpec(specs.ram.type, specs.ram.capacityGb), latin: false },
-    { key: "storage", label: fa.build.specs.storage, value: joinSpec(specs.storage.type, specs.storage.capacityGb), latin: false },
-    { key: "cpu", label: fa.build.specs.cpu, value: specs.cpu, latin: true },
+    { key: "ram", label: faBuild.specs.ram, value: joinSpec(specs.ram.type, specs.ram.capacityGb), latin: false },
+    { key: "storage", label: faBuild.specs.storage, value: joinSpec(specs.storage.type, specs.storage.capacityGb), latin: false },
+    { key: "cpu", label: faBuild.specs.cpu, value: specs.cpu, latin: true },
     specs.gpu === null
-      ? { key: "gpu", label: fa.build.specs.gpu, value: fa.build.specs.noGpu, latin: false }
-      : { key: "gpu", label: fa.build.specs.gpu, value: specs.gpu, latin: true },
+      ? { key: "gpu", label: faBuild.specs.gpu, value: faBuild.specs.noGpu, latin: false }
+      : { key: "gpu", label: faBuild.specs.gpu, value: specs.gpu, latin: true },
   ];
 }
 
@@ -236,6 +239,41 @@ export function serializeSaved(list: SavedBuild[]): string {
   return JSON.stringify(list);
 }
 
+// Writes work on the RAW stored array, not on the parsed list: an entry that
+// fails today's validator (older/newer format, a stricter future check) is
+// left exactly as it is instead of being dropped by the next save/delete.
+
+function rawItems(raw: string | null | undefined): unknown[] {
+  if (!raw) return [];
+  try {
+    const data: unknown = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return []; // unreadable JSON cannot be preserved
+  }
+}
+
+const rawId = (item: unknown): string | null => (isObj(item) && isStr(item.id) ? item.id : null);
+
+/** Storage JSON after saving `build`: newest first, a re-save replaces the same
+ *  id, only VALID entries count towards (and are trimmed by) `max`; invalid
+ *  raw entries are kept untouched. */
+export function saveIntoRaw(raw: string | null | undefined, build: SavedBuild, max = MAX_SAVED): string {
+  const rest = rawItems(raw).filter((item) => rawId(item) !== build.id);
+  let valid = 1; // the new build
+  const kept = rest.filter((item) => {
+    if (toBuild(item) === null) return true;
+    valid += 1;
+    return valid <= max;
+  });
+  return JSON.stringify([build, ...kept]);
+}
+
+/** Storage JSON after deleting the entry `id`; everything else is kept as is. */
+export function removeFromRaw(raw: string | null | undefined, id: string): string {
+  return JSON.stringify(rawItems(raw).filter((item) => rawId(item) !== id));
+}
+
 // ---------------------------------------------------------------- compare
 
 export type CompareCell = { text: string; sub?: string; latin?: boolean };
@@ -269,7 +307,7 @@ export function compareRows(builds: SavedBuild[]): CompareRow[] {
   rows.push({
     key: "total",
     group: "total",
-    label: fa.saved.rowTotal,
+    label: faSaved.rowTotal,
     cells: totals.map((t) => ({ text: formatToman(t) })),
     lowest: lowestOf(totals),
   });
@@ -298,7 +336,7 @@ export function compareRows(builds: SavedBuild[]): CompareRow[] {
       label: nameFa,
       cells: builds.map((b) => {
         const g = b.perGame.find((x) => x.gameId === gameId);
-        return g ? { text: fa.build.fpsLine(toFaDigits(g.fps)), sub: g.approx ? fa.build.approxBadge : undefined } : null;
+        return g ? { text: faBuild.fpsLine(toFaDigits(g.fps)), sub: g.approx ? faBuild.approxBadge : undefined } : null;
       }),
       lowest: [],
     });
@@ -314,7 +352,7 @@ export function compareRows(builds: SavedBuild[]): CompareRow[] {
       cells: builds.map((b) => {
         const a = b.perApp.find((x) => x.appId === appId);
         if (!a) return null;
-        return { text: a.levelFa ?? fa.upgrade.appScore(toFaDigits(a.score)) };
+        return { text: a.levelFa ?? faUpgrade.appScore(toFaDigits(a.score)) };
       }),
       lowest: [],
     });
@@ -333,7 +371,7 @@ export function compareRows(builds: SavedBuild[]): CompareRow[] {
     rows.push({
       key: `part:${cat}`,
       group: "part",
-      label: fa.categories[cat] ?? cat,
+      label: faCategories[cat] ?? cat,
       cells: builds.map((b, i) => {
         const price = prices[i];
         if (price === null || price === undefined) return null;

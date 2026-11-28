@@ -1,12 +1,13 @@
 "use client";
 
+import { memo } from "react";
 import { useRouter } from "next/navigation";
 import Chip from "@/components/ui/Chip";
 import { buildHref, type FormValues, type Usage } from "@/lib/build-query";
-import { fa } from "@/lib/fa";
+import { faHome } from "@/lib/fa/home";
 import type { Res } from "@/lib/view-types";
 
-export default function PresetChips({
+function PresetChips({
   onSelect,
 }: {
   onSelect?: (values: FormValues) => void;
@@ -23,10 +24,10 @@ export default function PresetChips({
   return (
     <div
       role="group"
-      aria-label={fa.home.presetsLabel}
+      aria-label={faHome.presetsLabel}
       className="flex gap-2 overflow-x-auto scrollbar-none -mx-4 px-4 pb-1 md:mx-0 md:px-0 md:pb-0 md:flex-wrap md:justify-center md:overflow-visible"
     >
-      {fa.home.presets.map((preset) => (
+      {faHome.presets.map((preset) => (
         <Chip
           key={preset.label}
           onClick={() =>
@@ -47,3 +48,6 @@ export default function PresetChips({
     </div>
   );
 }
+
+// onSelect is the stable state setter: not re-rendered by slider ticks
+export default memo(PresetChips);

@@ -5,18 +5,19 @@ import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import Skeleton from "@/components/ui/Skeleton";
 import UpgradeForm from "@/components/upgrade/UpgradeForm";
 import { getMeta } from "@/lib/api";
-import { fa } from "@/lib/fa";
+import { faBrand } from "@/lib/fa/common";
+import { faUpgrade } from "@/lib/fa/upgrade";
 import type { MetaResponse } from "@/lib/view-types";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: fa.upgrade.crumb, alternates: { canonical: "/upgrade" } };
+export const metadata: Metadata = { title: faUpgrade.crumb, alternates: { canonical: "/upgrade" } };
 
 async function loadMeta(): Promise<MetaResponse | null> {
   try {
     return await getMeta();
   } catch {
-    return null; // the form shows fa.common.error
+    return null; // the form shows faCommon.error
   }
 }
 
@@ -29,8 +30,8 @@ async function UpgradeFormWithMeta() {
 export default function UpgradePage() {
   return (
     <Container>
-      <Breadcrumbs items={[{ label: fa.brand, href: "/" }, { label: fa.upgrade.crumb }]} />
-      <h1 className="text-xl font-bold text-ink mb-4">{fa.upgrade.crumb}</h1>
+      <Breadcrumbs items={[{ label: faBrand, href: "/" }, { label: faUpgrade.crumb }]} />
+      <h1 className="text-xl font-bold text-ink mb-4">{faUpgrade.crumb}</h1>
       <Suspense
         fallback={
           <div className="flex flex-col gap-3" aria-busy="true">

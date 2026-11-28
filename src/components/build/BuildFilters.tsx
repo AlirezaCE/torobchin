@@ -6,7 +6,9 @@ import { ChevronDown } from "lucide-react";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Spinner from "@/components/ui/Spinner";
 import { buildHref, type FormValues, type RamGb } from "@/lib/build-query";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faCommon } from "@/lib/fa/common";
+import { faHome } from "@/lib/fa/home";
 import { toFaDigits } from "@/lib/format";
 import type { BuildFilterOptions, Res } from "@/lib/view-types";
 
@@ -38,7 +40,7 @@ export default function BuildFilters({
   const lowestRam = filters.ram[0] ?? 16;
 
   return (
-    <aside aria-label={fa.build.filters.title} className="md:sticky md:top-4 bg-surface rounded-lg">
+    <aside aria-label={faBuild.filters.title} className="md:sticky md:top-4 bg-surface rounded-lg">
       {/* phones: toggle; md+: plain title */}
       <button
         type="button"
@@ -47,29 +49,29 @@ export default function BuildFilters({
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
       >
-        <span>{fa.build.filters.title}</span>
+        <span>{faBuild.filters.title}</span>
         <ChevronDown size={18} className={`transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
-      <p className="hidden md:block px-4 pt-4 text-base font-bold text-ink">{fa.build.filters.title}</p>
+      <p className="hidden md:block px-4 pt-4 text-base font-bold text-ink">{faBuild.filters.title}</p>
 
       <div id={panelId} className={`${open ? "flex" : "hidden"} md:flex flex-col gap-4 px-4 pb-4 md:pt-3`}>
         <div>
-          <p id={`${uid}-ram`} className="text-sm font-bold text-ink mb-1.5">{fa.build.filters.ram}</p>
+          <p id={`${uid}-ram`} className="text-sm font-bold text-ink mb-1.5">{faBuild.filters.ram}</p>
           <SegmentedControl
             labelledBy={`${uid}-ram`}
             value={values.ram}
             disabled={isPending}
             onChange={(r) => go({ ram: r as RamGb })}
-            options={filters.ram.map((r) => ({ value: r, label: fa.build.filters.ramShort(toFaDigits(r)) }))}
+            options={filters.ram.map((r) => ({ value: r, label: faBuild.filters.ramShort(toFaDigits(r)) }))}
           />
           {lowestRam > 16 && (
-            <p className="text-[13px] text-muted leading-5 mt-1.5">{fa.build.filters.ramNeed(toFaDigits(lowestRam))}</p>
+            <p className="text-[13px] text-muted leading-5 mt-1.5">{faBuild.filters.ramNeed(toFaDigits(lowestRam))}</p>
           )}
         </div>
 
         {filters.res.length > 0 && (
           <div>
-            <p id={`${uid}-res`} className="text-sm font-bold text-ink mb-1.5">{fa.build.filters.res}</p>
+            <p id={`${uid}-res`} className="text-sm font-bold text-ink mb-1.5">{faBuild.filters.res}</p>
             <SegmentedControl<Res>
               labelledBy={`${uid}-res`}
               value={values.res}
@@ -77,12 +79,12 @@ export default function BuildFilters({
               onChange={(r) => go({ res: r })}
               options={filters.res.map((r) => ({
                 value: r,
-                title: r === "1080p" ? fa.home.res1080 : fa.home.res1440,
+                title: r === "1080p" ? faHome.res1080 : faHome.res1440,
                 label: (
                   <span className="flex flex-col items-center">
                     <span dir="ltr">{r}</span>
                     <span className="text-[13px] font-normal opacity-80">
-                      {r === "1080p" ? fa.build.filters.res1080Name : fa.build.filters.res1440Name}
+                      {r === "1080p" ? faBuild.filters.res1080Name : faBuild.filters.res1440Name}
                     </span>
                   </span>
                 ),
@@ -93,7 +95,7 @@ export default function BuildFilters({
 
         {filters.target.length > 0 && (
           <div>
-            <p id={`${uid}-target`} className="text-sm font-bold text-ink mb-1.5">{fa.build.filters.targetFps}</p>
+            <p id={`${uid}-target`} className="text-sm font-bold text-ink mb-1.5">{faBuild.filters.targetFps}</p>
             <SegmentedControl
               labelledBy={`${uid}-target`}
               value={values.target}
@@ -101,8 +103,8 @@ export default function BuildFilters({
               onChange={(t) => go({ target: t })}
               options={filters.target.map((t) => ({
                 value: t,
-                label: t === 0 ? fa.build.filters.noTargetShort : toFaDigits(t),
-                title: t === 0 ? fa.home.noTarget : fa.home.targetChip(toFaDigits(t)),
+                label: t === 0 ? faBuild.filters.noTargetShort : toFaDigits(t),
+                title: t === 0 ? faHome.noTarget : faHome.targetChip(toFaDigits(t)),
               }))}
             />
           </div>
@@ -111,7 +113,7 @@ export default function BuildFilters({
         {isPending && (
           <div className="flex items-center gap-2 text-[13px] text-muted" aria-live="polite">
             <Spinner />
-            <span>{fa.common.loading}</span>
+            <span>{faCommon.loading}</span>
           </div>
         )}
       </div>

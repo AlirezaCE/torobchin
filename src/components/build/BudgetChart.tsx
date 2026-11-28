@@ -11,7 +11,8 @@ import {
   Scatter,
   CartesianGrid,
 } from "recharts";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faCommon } from "@/lib/fa/common";
 import { toFaDigits } from "@/lib/format";
 
 // Colors come from the design tokens in globals.css (never write hex colors here).
@@ -52,7 +53,7 @@ export default function BudgetChart({
   points,
   marks,
   budgetToman,
-  titles = fa.build.cardTitles,
+  titles = faBuild.cardTitles,
   unit = "FPS",
 }: {
   points: { totalToman: number; score: number }[];
@@ -67,13 +68,13 @@ export default function BudgetChart({
   const xs = data.map((d) => d.x);
   const summary =
     xs.length > 0
-      ? fa.build.chartAria(
+      ? faBuild.chartAria(
           unit,
           toFaDigits(Math.round(Math.min(...xs))),
           toFaDigits(Math.round(Math.max(...xs))),
           toFaDigits(Math.round(budgetM)),
         )
-      : fa.build.chartAria(unit, "—", "—", toFaDigits(Math.round(budgetM)));
+      : faBuild.chartAria(unit, "—", "—", toFaDigits(Math.round(budgetM)));
 
   return (
     <figure className="m-0">
@@ -91,7 +92,7 @@ export default function BudgetChart({
             <YAxis tickFormatter={(v: number) => toFaDigits(v)} tick={TICK} width={40} />
             <Tooltip
               formatter={(value) => [`${toFaDigits(Math.round(Number(value ?? 0)))}`, unit]}
-              labelFormatter={(l) => `${toFaDigits(Math.round(Number(l ?? 0)))} ${fa.common.million}`}
+              labelFormatter={(l) => `${toFaDigits(Math.round(Number(l ?? 0)))} ${faCommon.million}`}
               contentStyle={TOOLTIP_STYLE}
             />
             <ReferenceLine x={budgetM} stroke="var(--color-brand)" strokeDasharray="6 4" />
@@ -118,14 +119,14 @@ export default function BudgetChart({
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <p className="text-[13px] text-muted text-center -mt-1">{fa.build.chartAxisBudget}</p>
+      <p className="text-[13px] text-muted text-center -mt-1">{faBuild.chartAxisBudget}</p>
       {/* legend in the page direction (RTL): shape + name, never colour alone */}
       <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[13px] text-muted">
         <span className="inline-flex items-center gap-1.5">
           <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" className="shrink-0">
             <line x1="8" y1="0" x2="8" y2="12" stroke="var(--color-brand)" strokeWidth="2" strokeDasharray="3 2" />
           </svg>
-          {fa.build.chartLegendBudget}
+          {faBuild.chartLegendBudget}
         </span>
         {markGroups.map((cardId) => {
           const st = MARK_STYLE[cardId] ?? FALLBACK_STYLE;

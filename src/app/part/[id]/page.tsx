@@ -12,21 +12,29 @@ import ProductImage from "@/components/parts/ProductImage";
 import PriceHistoryChart from "@/components/parts/PriceHistoryChart";
 import SpecsTable from "@/components/parts/SpecsTable";
 import GameFpsTable from "@/components/parts/GameFpsTable";
-import { ApiError, fetchJson } from "@/lib/api";
+import { ApiError, SHARED_REVALIDATE_S, fetchJson } from "@/lib/api";
 import type { PartDetail } from "@/lib/view-types";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faBrand, faCategories, faErrors } from "@/lib/fa/common";
+import { faPart } from "@/lib/fa/part";
+import { faParts } from "@/lib/fa/parts";
 import { formatToman, toFaDigits } from "@/lib/format";
 import { absoluteUrl } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
-
 type Params = { id: string };
 
+// Not force-dynamic: the page never reads searchParams/headers, and the fetch is
+// shared data (cached 5 min, no client IP forwarded), so views and crawler hits
+// are served from the Next cache. No generateStaticParams: nothing is
+// prerendered from API data at build time.
 // cache(): generateMetadata and the page share ONE backend call per request.
 // Only a backend 404 means "no such part"; other errors go to error.tsx.
 const getPartDetail = cache(async (id: string): Promise<PartDetail | null> => {
   try {
-    return await fetchJson<PartDetail>(`/api/parts/${encodeURIComponent(id)}`);
+    return await fetchJson<PartDetail>(`/api/parts/${encodeURIComponent(id)}`, {
+      revalidate: SHARED_REVALIDATE_S,
+      forwardIp: false,
+    });
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;
@@ -38,11 +46,11 @@ const partPath = (id: string): string => `/part/${encodeURIComponent(id)}`;
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { id } = await params;
   const detail = await getPartDetail(id);
-  if (!detail) return { title: fa.errors.notFoundTitle };
+  if (!detail) return { title: faErrors.notFoundTitle };
   const { product, offers } = detail;
   const inStock = offers.filter((o) => o.inStock);
   const low = inStock.length ? Math.min(...inStock.map((o) => o.priceToman)) : null;
-  const description = fa.part.metaDescription(
+  const description = faPart.metaDescription(
     product.name,
     low !== null ? formatToman(low) : null,
     toFaDigits(inStock.length),
@@ -69,7 +77,7 @@ function productJsonLd(detail: PartDetail): Record<string, unknown> {
     name: product.name,
     ...(product.imageUrl ? { image: [product.imageUrl] } : {}),
     ...(product.brand && product.brand.toLowerCase() !== "generic" ? { brand: { "@type": "Brand", name: product.brand } } : {}),
-    category: fa.categories[product.category] ?? product.category,
+    category: faCategories[product.category] ?? product.category,
     url: absoluteUrl(partPath(product.id)),
     ...(prices.length
       ? {
@@ -103,9 +111,9 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
     <Container>
       <Breadcrumbs
         items={[
-          { label: fa.brand, href: "/" },
-          { label: fa.parts.crumb, href: "/parts/gpu" },
-          { label: fa.categories[product.category] ?? product.category, href: `/parts/${product.category}` },
+          { label: faBrand, href: "/" },
+          { label: faParts.crumb, href: "/parts/gpu" },
+          { label: faCategories[product.category] ?? product.category, href: `/parts/${product.category}` },
           { label: product.name },
         ]}
       />
@@ -120,7 +128,7 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
       <Card large>
         <div className="grid gap-6 md:grid-cols-2 md:items-center">
           <div className="flex items-center justify-center rounded-lg bg-hover/50 p-4 min-h-[240px]">
-            <ProductImage src={product.imageUrl} alt={product.name} category={product.category} size="lg" />
+            <ProductImage src={product.imageUrl} alt={product.name} category={product.category} size="lg" priority />
           </div>
           <div className="min-w-0 flex flex-col gap-4">
             <div>
@@ -145,12 +153,12 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
             {cheapest && (
               <div className="bg-hover rounded-lg p-4 flex flex-col gap-3 w-full">
                 <div className="flex flex-wrap items-center gap-2">
-                  {!single && <Badge variant="cheapest">{fa.part.cheapest}</Badge>}
+                  {!single && <Badge variant="cheapest">{faPart.cheapest}</Badge>}
                   <span className="text-xl font-bold text-ink">{formatToman(cheapest.priceToman)}</span>
                 </div>
                 {single ? (
                   <div className="flex flex-col gap-1">
-                    <p className="text-sm font-bold text-ink">{fa.part.soldBy(cheapest.shopName, cheapest.shopCity)}</p>
+                    <p className="text-sm font-bold text-ink">{faPart.soldBy(cheapest.shopName, cheapest.shopCity)}</p>
                     {listingTitle && (
                       <p className="text-[13px] leading-5 text-muted line-clamp-2 text-start">
                         <bdi>{listingTitle}</bdi>
@@ -159,15 +167,15 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
                     {(cheapest.warranty || cheapest.estimated) && (
                       <span className="inline-flex flex-wrap gap-2 mt-1">
                         {cheapest.warranty && <Badge variant="warranty">{cheapest.warranty}</Badge>}
-                        {cheapest.estimated && <Badge variant="estimated">{fa.build.estimatedPrice}</Badge>}
+                        {cheapest.estimated && <Badge variant="estimated">{faBuild.estimatedPrice}</Badge>}
                       </span>
                     )}
                   </div>
                 ) : (
-                  <p className="text-[13px] text-muted">{fa.parts.inShops(toFaDigits(inStock.length))}</p>
+                  <p className="text-[13px] text-muted">{faParts.inShops(toFaDigits(inStock.length))}</p>
                 )}
                 <Button variant="primary" href={cheapest.url} external fullWidth>
-                  {fa.part.buyFrom(cheapest.shopName)}
+                  {faPart.buyFrom(cheapest.shopName)}
                 </Button>
               </div>
             )}
@@ -178,28 +186,28 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
       {!single && (
         <Card className="mt-6">
           <SectionTitle>
-            {fa.part.sellers} ({toFaDigits(offers.length)})
+            {faPart.sellers} ({toFaDigits(offers.length)})
           </SectionTitle>
           <OffersTable rows={offers} />
         </Card>
       )}
 
       <Card className="mt-6">
-        <SectionTitle>{fa.part.history}</SectionTitle>
+        <SectionTitle>{faPart.history}</SectionTitle>
         <PriceHistoryChart points={history} />
       </Card>
 
       <Card className="mt-6">
-        <SectionTitle>{fa.part.specs}</SectionTitle>
+        <SectionTitle>{faPart.specs}</SectionTitle>
         <SpecsTable rows={specs} />
       </Card>
 
       {gameFps && (
         <Card className="mt-6 mb-8">
-          <SectionTitle>{fa.part.fpsTitle}</SectionTitle>
+          <SectionTitle>{faPart.fpsTitle}</SectionTitle>
           <GameFpsTable
             rows={gameFps}
-            caption={product.category === "cpu" ? fa.part.cpuFpsCaption : fa.part.fpsCaption}
+            caption={product.category === "cpu" ? faPart.cpuFpsCaption : faPart.fpsCaption}
           />
         </Card>
       )}
@@ -208,7 +216,7 @@ export default async function PartPage({ params }: { params: Promise<Params> }) 
 }
 
 function buildBadgeTexts(p: PartDetail["product"]): string[] {
-  const b = fa.part.badge;
+  const b = faPart.badge;
   switch (p.category) {
     case "gpu":
       return [
@@ -217,7 +225,7 @@ function buildBadgeTexts(p: PartDetail["product"]): string[] {
         p.lengthMm !== null ? b.length(toFaDigits(p.lengthMm)) : "",
       ].filter(Boolean);
     case "cpu":
-      return [p.cpuModel?.socket ?? "", p.packaging ? fa.part.spec[p.packaging] : ""].filter(Boolean);
+      return [p.cpuModel?.socket ?? "", p.packaging ? faPart.spec[p.packaging] : ""].filter(Boolean);
     case "motherboard":
       return [p.chipset ?? "", p.memoryType ?? "", p.formFactor ?? ""].filter(Boolean);
     case "ram":

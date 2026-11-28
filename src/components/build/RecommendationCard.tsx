@@ -3,7 +3,9 @@ import Badge, { type BadgeVariant } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import AiExplanation from "./AiExplanation";
 import SaveBuildButton from "./SaveBuildButton";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faLimiter } from "@/lib/fa/common";
+import { faUpgrade } from "@/lib/fa/upgrade";
 import { cardDeltaText } from "@/lib/card-delta";
 import { formatMillions, formatToman, toFaDigits } from "@/lib/format";
 import { specRowsOf } from "@/lib/saved-builds";
@@ -52,9 +54,9 @@ function Workload({ card }: { card: RecCard }) {
         <li key={g.gameId} className="flex items-center justify-between gap-3">
           <span className="text-ink min-w-0 truncate">{g.nameFa}</span>
           <span className="flex items-center gap-1.5 shrink-0">
-            {g.vramShort && <Badge variant="danger">{fa.build.vramShort}</Badge>}
-            {g.approx && <span className="text-[13px] text-muted">{fa.build.approxBadge}</span>}
-            <span className="font-bold text-ink">{fa.build.fpsLine(toFaDigits(Math.round(g.fps)))}</span>
+            {g.vramShort && <Badge variant="danger">{faBuild.vramShort}</Badge>}
+            {g.approx && <span className="text-[13px] text-muted">{faBuild.approxBadge}</span>}
+            <span className="font-bold text-ink">{faBuild.fpsLine(toFaDigits(Math.round(g.fps)))}</span>
           </span>
         </li>
       ))}
@@ -64,7 +66,7 @@ function Workload({ card }: { card: RecCard }) {
           {a.level ? (
             <Badge variant={LEVEL_VARIANT[a.level.id] ?? "neutral"}>{a.level.nameFa}</Badge>
           ) : (
-            <span className="font-bold text-ink shrink-0">{fa.upgrade.appScore(toFaDigits(Math.round(a.score)))}</span>
+            <span className="font-bold text-ink shrink-0">{faUpgrade.appScore(toFaDigits(Math.round(a.score)))}</span>
           )}
         </li>
       ))}
@@ -74,7 +76,7 @@ function Workload({ card }: { card: RecCard }) {
 
 export default function RecommendationCard({
   card,
-  title = fa.build.cardTitles,
+  title = faBuild.cardTitles,
   selected,
   reference = null,
   explanation,
@@ -131,7 +133,7 @@ export default function RecommendationCard({
       {card.specs && <SpecRows specs={card.specs} />}
       {card.id === "stretch" && card.extraToman !== null && card.gainPct !== null && (
         <p className="text-sm text-warn-ink">
-          {(scoreMode ? fa.build.stretchLineScore : fa.build.stretchLine)(
+          {(scoreMode ? faBuild.stretchLineScore : faBuild.stretchLine)(
             formatMillions(card.extraToman),
             toFaDigits(card.gainPct),
           )}
@@ -139,7 +141,7 @@ export default function RecommendationCard({
       )}
       {card.limiter !== null && card.scoreKind !== "daily" && (
         <div>
-          <Badge>{fa.limiter[card.limiter] ?? card.limiter}</Badge>
+          <Badge>{faLimiter[card.limiter] ?? card.limiter}</Badge>
         </div>
       )}
       <AiExplanation
@@ -152,12 +154,12 @@ export default function RecommendationCard({
           // a state, not an action: «these are the parts below»
           <p className="flex items-center justify-center gap-1.5 h-8 pointer-coarse:h-11 text-sm font-bold text-ink">
             <Check size={16} aria-hidden="true" />
-            {fa.build.selected}
+            {faBuild.selected}
           </p>
         ) : (
           // selecting a card is not a purchase: a neutral button, never red
           <Button variant="neutral" fullWidth onClick={() => onSelect(card.id)}>
-            {fa.build.showParts}
+            {faBuild.showParts}
           </Button>
         )}
       </div>

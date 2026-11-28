@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { OPTIMIZED_IMAGE_HOSTS } from "./src/lib/image-hosts";
 
 // Security headers for every route. The CSP is deliberately minimal (no
 // script-src: Next's inline bootstrap scripts would need nonces); it only
@@ -21,6 +22,11 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  images: {
+    remotePatterns: OPTIMIZED_IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname })),
+    // product photos change rarely: let the optimizer keep them a day
+    minimumCacheTTL: 86_400,
+  },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

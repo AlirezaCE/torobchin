@@ -1,7 +1,7 @@
 // Price history as a dependency-free inline SVG, drawn on the server (no
 // chart library, nothing to hydrate). The maths lives in lib/price-chart.ts.
 // Two layouts (phone 160px / desktop 200px tall) share one set of numbers.
-import { fa } from "@/lib/fa";
+import { faPart } from "@/lib/fa/part";
 import { formatToman, toFaDigits } from "@/lib/format";
 import { buildChart, jalaliShort, type ChartGeometry } from "@/lib/price-chart";
 import type { HistoryPoint } from "@/lib/view-types";
@@ -71,7 +71,7 @@ function Svg({ g, className, label }: { g: ChartGeometry; className: string; lab
       {/* one dot per sample; the title shows date + price on hover / long-press */}
       {g.points.map((p, i) => (
         <g key={p.date}>
-          <title>{fa.part.historyPoint(fullDate(p.date), formatToman(p.price))}</title>
+          <title>{faPart.historyPoint(fullDate(p.date), formatToman(p.price))}</title>
           <circle cx={p.x} cy={p.y} r="8" fill="transparent" />
           <circle cx={p.x} cy={p.y} r={i === last ? 4 : 2.5} fill="var(--color-info)" />
         </g>
@@ -83,18 +83,18 @@ function Svg({ g, className, label }: { g: ChartGeometry; className: string; lab
 export default function PriceHistoryChart({ points }: { points: HistoryPoint[] }) {
   const desktop = buildChart(points, DESKTOP.width, DESKTOP.height, DESKTOP.margins, DESKTOP.labels);
   const phone = buildChart(points, PHONE.width, PHONE.height, PHONE.margins, PHONE.labels);
-  if (!desktop || !phone) return <p className="text-sm text-muted">{fa.part.noHistory}</p>;
-  const label = fa.part.historyAria(toFaDigits(points.length), formatToman(desktop.min), formatToman(desktop.max));
+  if (!desktop || !phone) return <p className="text-sm text-muted">{faPart.noHistory}</p>;
+  const label = faPart.historyAria(toFaDigits(points.length), formatToman(desktop.min), formatToman(desktop.max));
   return (
     <div>
-      <p className="text-[13px] text-muted mb-1">{fa.part.historyAxis}</p>
+      <p className="text-[13px] text-muted mb-1">{faPart.historyAxis}</p>
       <div dir="ltr" className="max-w-[720px]">
         <Svg g={desktop} className="hidden sm:block" label={label} />
         <Svg g={phone} className="sm:hidden" label={label} />
       </div>
       <p className="flex flex-wrap gap-x-5 gap-y-1 mt-2 text-sm text-ink">
-        <span>{fa.part.historyMin(formatToman(desktop.min))}</span>
-        <span>{fa.part.historyMax(formatToman(desktop.max))}</span>
+        <span>{faPart.historyMin(formatToman(desktop.min))}</span>
+        <span>{faPart.historyMax(formatToman(desktop.max))}</span>
       </p>
     </div>
   );

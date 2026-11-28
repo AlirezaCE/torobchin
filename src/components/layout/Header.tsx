@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import Container from "./Container";
 import ThemeToggle from "./ThemeToggle";
-import { fa } from "@/lib/fa";
+import { faNav } from "@/lib/fa/common";
 import { NAV_LINKS as LINKS, SAVED_HREF, isNavActive as isActive } from "@/lib/nav";
 import { toFaDigits } from "@/lib/format";
 import { useSavedBuilds } from "@/lib/use-saved-builds";
@@ -25,7 +25,7 @@ export default function Header() {
         >
           {toFaDigits(savedCount)}
         </span>
-        <span className="sr-only"> ({fa.nav.savedCount(toFaDigits(savedCount))})</span>
+        <span className="sr-only"> ({faNav.savedCount(toFaDigits(savedCount))})</span>
       </>
     ) : (
       l.label
@@ -54,7 +54,7 @@ export default function Header() {
             </svg>
             <span className="text-2xl font-bold text-ink">ترب<span className="text-brand">&zwnj;چین</span></span>
           </Link>
-          <nav className="hidden md:flex items-center gap-6" aria-label={fa.nav.menu}>
+          <nav className="hidden md:flex items-center gap-6" aria-label={faNav.menu}>
             {LINKS.map((l) => (
               <Link
                 key={l.href}
@@ -71,7 +71,7 @@ export default function Header() {
             <button
               type="button"
               className="md:hidden flex items-center justify-center w-11 h-11 text-ink"
-              aria-label={fa.nav.menu}
+              aria-label={faNav.menu}
               aria-expanded={open}
               aria-controls="mobile-nav"
               onClick={() => setOpen((v) => !v)}
@@ -81,7 +81,7 @@ export default function Header() {
           </div>
         </div>
         {open && (
-          <nav id="mobile-nav" className="md:hidden pb-3 flex flex-col gap-1" aria-label={fa.nav.menu}>
+          <nav id="mobile-nav" className="md:hidden pb-3 flex flex-col gap-1" aria-label={faNav.menu}>
             {LINKS.map((l) => (
               <Link
                 key={l.href}

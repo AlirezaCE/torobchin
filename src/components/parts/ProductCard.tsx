@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ProductImage from "./ProductImage";
-import { fa } from "@/lib/fa";
+import { faParts } from "@/lib/fa/parts";
 import { formatToman, toFaDigits } from "@/lib/format";
 import type { ProductCardData } from "@/lib/view-types";
 
@@ -34,9 +34,9 @@ export default function ProductCard({
         </p>
       )}
       {power !== null && (
-        <div className="px-[7px] mt-2" title={fa.parts.relPowerTitle(toFaDigits(100))}>
+        <div className="px-[7px] mt-2" title={faParts.relPowerTitle(toFaDigits(100))}>
           <div className="flex items-center justify-between gap-2 text-[13px] leading-5 text-muted">
-            <span>{fa.parts.relPower}</span>
+            <span>{faParts.relPower}</span>
             <span className="">{toFaDigits(power)}٪</span>
           </div>
           <div className="h-1.5 rounded-full bg-subtle overflow-hidden" aria-hidden="true">
@@ -46,11 +46,11 @@ export default function ProductCard({
       )}
       <div className="mt-auto pt-3 px-[7px]">
         <p className="text-sm font-bold text-ink">
-          {manyShops && fa.parts.from}
+          {manyShops && faParts.from}
           {formatToman(product.priceToman)}
         </p>
         {manyShops && (
-          <p className="text-[13px] leading-5 text-muted truncate">{fa.parts.inShops(toFaDigits(product.offerCount))}</p>
+          <p className="text-[13px] leading-5 text-muted truncate">{faParts.inShops(toFaDigits(product.offerCount))}</p>
         )}
       </div>
     </Link>

@@ -4,20 +4,21 @@ import Container from "@/components/layout/Container";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import Skeleton from "@/components/ui/Skeleton";
 import SavedBuildsClient from "@/components/saved/SavedBuildsClient";
-import { fa } from "@/lib/fa";
+import { faBrand } from "@/lib/fa/common";
+import { faSaved } from "@/lib/fa/saved";
 
 // per-browser content (localStorage): nothing here for search engines
 export const metadata: Metadata = {
-  title: fa.saved.pageTitle,
+  title: faSaved.pageTitle,
   robots: { index: false, follow: true },
 };
 
 export default function SavedPage() {
   return (
     <Container>
-      <Breadcrumbs items={[{ label: fa.brand, href: "/" }, { label: fa.saved.crumb }]} />
-      <h1 className="text-xl font-bold text-ink mb-1">{fa.saved.pageTitle}</h1>
-      <p className="text-sm text-muted mb-4">{fa.saved.intro}</p>
+      <Breadcrumbs items={[{ label: faBrand, href: "/" }, { label: faSaved.crumb }]} />
+      <h1 className="text-xl font-bold text-ink mb-1">{faSaved.pageTitle}</h1>
+      <p className="text-sm text-muted mb-4">{faSaved.intro}</p>
       {/* useSearchParams (?compare=…) needs a Suspense boundary */}
       <Suspense fallback={<SavedSkeleton />}>
         <SavedBuildsClient fallback={<SavedSkeleton />} />

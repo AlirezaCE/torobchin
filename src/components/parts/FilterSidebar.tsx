@@ -18,7 +18,8 @@ import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import Select from "@/components/ui/Select";
 import Spinner from "@/components/ui/Spinner";
-import { fa } from "@/lib/fa";
+import { faCommon } from "@/lib/fa/common";
+import { faParts } from "@/lib/fa/parts";
 import { normalizeDigits } from "@/lib/format";
 import type { FilterOptions } from "@/lib/view-types";
 
@@ -244,16 +245,16 @@ function FilterSidebar({ category, options }: { category: string; options: Filte
   return (
     <div className="md:w-[240px] md:shrink-0 w-full">
       <Card>
-        <form onSubmit={onSubmit} role="search" aria-label={fa.parts.filters} className="flex flex-col">
+        <form onSubmit={onSubmit} role="search" aria-label={faParts.filters} className="flex flex-col">
           {/* the search box stays visible on phones; only the rest collapses */}
           <div>
-            <label htmlFor={searchId} className={`block ${legendClass}`}>{fa.parts.search}</label>
+            <label htmlFor={searchId} className={`block ${legendClass}`}>{faParts.search}</label>
             <input
               id={searchId}
               type="search"
               name="q"
               className={inputClass}
-              placeholder={fa.parts.searchPlaceholder}
+              placeholder={faParts.searchPlaceholder}
               value={f.q}
               onChange={(e) => update({ q: e.target.value }, "debounced")}
               maxLength={80}
@@ -270,36 +271,36 @@ function FilterSidebar({ category, options }: { category: string; options: Filte
               aria-expanded={open}
               aria-controls={panelId}
             >
-              {fa.parts.filters}
+              {faParts.filters}
             </button>
           </div>
 
           <div id={panelId} className={`${open ? "flex" : "hidden"} md:flex flex-col gap-4 mt-4`}>
-            <FilterGroup legend={fa.parts.price}>
+            <FilterGroup legend={faParts.price}>
               <div className="flex items-center gap-2">
                 <input
                   className={inputClass}
                   inputMode="numeric"
-                  placeholder={fa.parts.priceFrom}
+                  placeholder={faParts.priceFrom}
                   value={f.min}
                   onChange={(e) => update({ min: e.target.value }, "debounced")}
-                  aria-label={`${fa.parts.price} ${fa.parts.priceFrom}`}
+                  aria-label={`${faParts.price} ${faParts.priceFrom}`}
                 />
-                <span className="text-[13px] text-muted">{fa.parts.toman}</span>
+                <span className="text-[13px] text-muted">{faParts.toman}</span>
                 <input
                   className={inputClass}
                   inputMode="numeric"
-                  placeholder={fa.parts.priceTo}
+                  placeholder={faParts.priceTo}
                   value={f.max}
                   onChange={(e) => update({ max: e.target.value }, "debounced")}
-                  aria-label={`${fa.parts.price} ${fa.parts.priceTo}`}
+                  aria-label={`${faParts.price} ${faParts.priceTo}`}
                 />
-                <span className="text-[13px] text-muted">{fa.parts.toman}</span>
+                <span className="text-[13px] text-muted">{faParts.toman}</span>
               </div>
             </FilterGroup>
 
             {showBrands && (
-              <FilterGroup legend={fa.parts.brand}>
+              <FilterGroup legend={faParts.brand}>
                 <div className="flex flex-wrap gap-2">
                   {options.brands.map((b) => (
                     <Chip key={b} selected={f.brands.includes(b)} onClick={() => update({ brands: toggle(f.brands, b) })}>
@@ -311,7 +312,7 @@ function FilterSidebar({ category, options }: { category: string; options: Filte
             )}
 
             {groups.includes("chip") && options.chips.length > 0 && (
-              <FilterGroup legend={fa.parts.groups.chip}>
+              <FilterGroup legend={faParts.groups.chip}>
                 <div className="flex flex-col gap-2 max-h-56 overflow-y-auto">
                   {options.chips.map((c) => (
                     <label key={c.id} className="flex items-center gap-2 cursor-pointer pointer-coarse:min-h-11" dir="auto">
@@ -328,7 +329,7 @@ function FilterSidebar({ category, options }: { category: string; options: Filte
             )}
 
             {groups.includes("vram") && options.vram.length > 0 && (
-              <FilterGroup legend={fa.parts.groups.vram}>
+              <FilterGroup legend={faParts.groups.vram}>
                 <div className="flex flex-wrap gap-2">
                   {options.vram.map((v) => (
                     <Chip key={v} selected={f.vram.includes(v)} onClick={() => update({ vram: toggle(f.vram, v) })}>
@@ -340,7 +341,7 @@ function FilterSidebar({ category, options }: { category: string; options: Filte
             )}
 
             {groups.includes("socket") && options.sockets.length > 0 && (
-              <FilterGroup legend={fa.parts.groups.socket}>
+              <FilterGroup legend={faParts.groups.socket}>
                 <div className="flex flex-wrap gap-2">
                   {options.sockets.map((s) => (
                     <Chip key={s} selected={f.socket === s} onClick={() => update({ socket: f.socket === s ? "" : s })}>
@@ -352,7 +353,7 @@ function FilterSidebar({ category, options }: { category: string; options: Filte
             )}
 
             {groups.includes("memoryType") && options.memoryTypes.length > 0 && (
-              <FilterGroup legend={fa.parts.groups.memoryType}>
+              <FilterGroup legend={faParts.groups.memoryType}>
                 <div className="flex flex-wrap gap-2">
                   {options.memoryTypes.map((m) => (
                     <Chip key={m} selected={f.memoryType === m} onClick={() => update({ memoryType: f.memoryType === m ? "" : m })}>
@@ -364,7 +365,7 @@ function FilterSidebar({ category, options }: { category: string; options: Filte
             )}
 
             {groups.includes("formFactor") && options.formFactors.length > 0 && (
-              <FilterGroup legend={fa.parts.groups.formFactor}>
+              <FilterGroup legend={faParts.groups.formFactor}>
                 <div className="flex flex-wrap gap-2">
                   {options.formFactors.map((ff) => (
                     <Chip key={ff} selected={f.formFactor === ff} onClick={() => update({ formFactor: f.formFactor === ff ? "" : ff })}>
@@ -376,7 +377,7 @@ function FilterSidebar({ category, options }: { category: string; options: Filte
             )}
 
             {groups.includes("capacity") && options.capacities.length > 0 && (
-              <FilterGroup legend={fa.parts.groups.capacity}>
+              <FilterGroup legend={faParts.groups.capacity}>
                 <div className="flex flex-wrap gap-2">
                   {options.capacities.map((c) => (
                     <Chip key={c} selected={f.capacity.includes(c)} onClick={() => update({ capacity: toggle(f.capacity, c) })}>
@@ -388,18 +389,18 @@ function FilterSidebar({ category, options }: { category: string; options: Filte
             )}
 
             {groups.includes("watt") && options.watts.length > 0 && (
-              <FilterGroup legend={fa.parts.groups.watt}>
-                <Select value={f.watt} onChange={(e) => update({ watt: e.target.value })} ariaLabel={fa.parts.groups.watt}>
-                  <option value="">{fa.parts.all}</option>
+              <FilterGroup legend={faParts.groups.watt}>
+                <Select value={f.watt} onChange={(e) => update({ watt: e.target.value })} ariaLabel={faParts.groups.watt}>
+                  <option value="">{faParts.all}</option>
                   {options.watts.map((w) => (
-                    <option key={w} value={String(w)}>{`${w} ${fa.common.watt}+`}</option>
+                    <option key={w} value={String(w)}>{`${w} ${faCommon.watt}+`}</option>
                   ))}
                 </Select>
               </FilterGroup>
             )}
 
             <div>
-              <Button variant="neutral" onClick={clear}>{fa.parts.clear}</Button>
+              <Button variant="neutral" onClick={clear}>{faParts.clear}</Button>
             </div>
           </div>
         </form>
@@ -433,7 +434,7 @@ function ResultsControls({
     );
   };
 
-  const sortOptions = Object.entries(fa.parts.sorts).filter(
+  const sortOptions = Object.entries(faParts.sorts).filter(
     ([k]) => k !== "value" || category === "gpu" || category === "cpu",
   );
 
@@ -444,7 +445,7 @@ function ResultsControls({
         {pending && (
           <>
             <Spinner bare size={14} />
-            {fa.parts.filtersPending}
+            {faParts.filtersPending}
           </>
         )}
       </p>
@@ -452,7 +453,7 @@ function ResultsControls({
         <Select
           value={sort || "price_asc"}
           onChange={(e) => push("sort", e.target.value === "price_asc" ? "" : e.target.value)}
-          ariaLabel={fa.parts.sort}
+          ariaLabel={faParts.sort}
         >
           {sortOptions.map(([k, label]) => (
             <option key={k} value={k}>{label}</option>

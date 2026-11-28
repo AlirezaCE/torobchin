@@ -6,7 +6,9 @@ import { ArrowLeftRight } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import CategoryIcon from "@/components/ui/CategoryIcon";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faCategories } from "@/lib/fa/common";
+import { faSwap } from "@/lib/fa/swap";
 import { formatMillions, formatToman } from "@/lib/format";
 import { isSwapCategory } from "@/lib/build-query";
 import type { BuildPartRow, SwapCategory } from "@/lib/view-types";
@@ -23,10 +25,10 @@ function displayName(part: BuildPartRow): string {
 
 function remainingText(remaining: number): string {
   return remaining > 0
-    ? fa.build.remaining(formatMillions(remaining))
+    ? faBuild.remaining(formatMillions(remaining))
     : remaining < 0
-      ? fa.build.over(formatMillions(-remaining))
-      : fa.build.remainingNone;
+      ? faBuild.over(formatMillions(-remaining))
+      : faBuild.remainingNone;
 }
 
 /** True while `ref`'s element is (even partly) on screen. */
@@ -71,11 +73,11 @@ export default function PartsList({
   const totalOn = useOnScreen(totalRef);
   return (
     <div>
-      {oneShop && <p className="text-[13px] text-muted -mt-2 mb-1">{fa.build.partsSource(oneShop)}</p>}
+      {oneShop && <p className="text-[13px] text-muted -mt-2 mb-1">{faBuild.partsSource(oneShop)}</p>}
       <ul ref={listRef}>
         {parts.map((part) => {
           const name = displayName(part);
-          const category = fa.categories[part.category] ?? part.category;
+          const category = faCategories[part.category] ?? part.category;
           const swappable = onSwap && isSwapCategory(part.category);
           const withCpu = onSwap && part.category === "motherboard";
           return (
@@ -90,7 +92,7 @@ export default function PartsList({
                 {category}
                 <span className="lg:hidden">
                   {!oneShop && <span> • {part.shopName}</span>}
-                  {withCpu && <span> • {fa.swap.withCpu}</span>}
+                  {withCpu && <span> • {faSwap.withCpu}</span>}
                 </span>
               </p>
               <div className="row-start-2 col-start-1 lg:row-start-1 lg:col-start-3 min-w-0">
@@ -107,15 +109,15 @@ export default function PartsList({
                   <p className="hidden lg:block text-[13px] leading-5 text-muted truncate">
                     {!oneShop && part.shopName}
                     {!oneShop && withCpu && " • "}
-                    {withCpu && fa.swap.withCpu}
+                    {withCpu && faSwap.withCpu}
                   </p>
                 )}
                 {(part.warranty || part.isEstimated || (part.category === "gpu" && part.lengthEstimated)) && (
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                     {part.warranty && <Badge variant="warranty">{truncate(part.warranty, 40)}</Badge>}
-                    {part.isEstimated && <Badge variant="estimated">{fa.build.estimatedPrice}</Badge>}
+                    {part.isEstimated && <Badge variant="estimated">{faBuild.estimatedPrice}</Badge>}
                     {part.category === "gpu" && part.lengthEstimated && (
-                      <span className="text-[13px] leading-5 text-muted">{fa.build.lengthEstimated}</span>
+                      <span className="text-[13px] leading-5 text-muted">{faBuild.lengthEstimated}</span>
                     )}
                   </div>
                 )}
@@ -128,17 +130,17 @@ export default function PartsList({
                   {swappable && (
                     <Button
                       variant="ghost"
-                      ariaLabel={fa.swap.buttonAria(category)}
+                      ariaLabel={faSwap.buttonAria(category)}
                       onClick={() => onSwap(part.category as SwapCategory)}
                     >
                       <ArrowLeftRight size={14} aria-hidden="true" />
-                      {fa.swap.button}
+                      {faSwap.button}
                     </Button>
                   )}
                 </div>
                 <div className="lg:col-start-6 lg:row-start-1 lg:justify-self-end">
-                  <Button variant="solid-sm" href={part.url} external ariaLabel={fa.build.buyAria(name)}>
-                    {fa.build.buyShort}
+                  <Button variant="solid-sm" href={part.url} external ariaLabel={faBuild.buyAria(name)}>
+                    {faBuild.buyShort}
                   </Button>
                 </div>
               </div>
@@ -151,7 +153,7 @@ export default function PartsList({
         className="mt-1 pt-3 border-t border-line flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
       >
         <p className="text-base font-bold text-ink">
-          {fa.build.total}: {formatToman(totalToman)}
+          {faBuild.total}: {formatToman(totalToman)}
         </p>
         <p className="text-sm text-muted">{remainingText(remaining)}</p>
       </div>
@@ -165,7 +167,7 @@ export default function PartsList({
       >
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-base font-bold text-ink">
-            {fa.build.total}: {formatToman(totalToman)}
+            {faBuild.total}: {formatToman(totalToman)}
           </p>
           <p className="text-[13px] text-muted text-end">{remainingText(remaining)}</p>
         </div>

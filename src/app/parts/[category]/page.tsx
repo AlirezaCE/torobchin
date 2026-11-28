@@ -8,7 +8,8 @@ import PartsListing from "@/components/parts/FilterSidebar";
 import ProductCard from "@/components/parts/ProductCard";
 import { SHARED_REVALIDATE_S, fetchJson } from "@/lib/api";
 import type { FilterOptions, PartsResult } from "@/lib/view-types";
-import { fa } from "@/lib/fa";
+import { faBrand, faCategories } from "@/lib/fa/common";
+import { faParts } from "@/lib/fa/parts";
 import { toFaDigits } from "@/lib/format";
 import { CATEGORY_VALUES } from "@/lib/view-types";
 
@@ -24,9 +25,9 @@ const isCategory = (c: string): boolean => CATEGORY_VALUES.includes(c as (typeof
 export async function generateMetadata({ params }: { params: Promise<{ category: string }> }): Promise<Metadata> {
   const { category } = await params;
   if (!isCategory(category)) return {};
-  const name = fa.categories[category] ?? category;
-  const title = fa.parts.metaTitle(name);
-  const description = fa.parts.metaDescription(name);
+  const name = faCategories[category] ?? category;
+  const title = faParts.metaTitle(name);
+  const description = faParts.metaDescription(name);
   return {
     title,
     description,
@@ -58,9 +59,12 @@ export default async function PartsPage({
     const v = flat(k);
     if (v) qs.set(k, v);
   }
+  // Free-text / price params make an unbounded set of cache keys: only the
+  // bounded requests (category + enum filters + page) use the Data Cache.
+  const unbounded = ["q", "min", "max"].some((k) => flat(k) !== undefined);
   const [result, options] = await Promise.all([
     // shared lists (not user-specific): cached for 5 minutes
-    fetchJson<PartsResult>(`/api/parts?${qs.toString()}`, { revalidate: SHARED_REVALIDATE_S }),
+    fetchJson<PartsResult>(`/api/parts?${qs.toString()}`, unbounded ? {} : { revalidate: SHARED_REVALIDATE_S }),
     fetchJson<FilterOptions>(`/api/filters?category=${category}`, { revalidate: SHARED_REVALIDATE_S }),
   ]);
 
@@ -83,14 +87,14 @@ export default async function PartsPage({
     <Container>
       <Breadcrumbs
         items={[
-          { label: fa.brand, href: "/" },
-          { label: fa.parts.crumb, href: "/parts/gpu" },
-          { label: fa.categories[category] ?? category },
+          { label: faBrand, href: "/" },
+          { label: faParts.crumb, href: "/parts/gpu" },
+          { label: faCategories[category] ?? category },
         ]}
       />
       <div className="flex items-baseline gap-3">
-        <h1 className="text-xl font-bold text-ink">{fa.parts.listTitle(fa.categories[category] ?? category)}</h1>
-        <span className="text-[13px] text-muted">{fa.parts.count(toFaDigits(result.total))}</span>
+        <h1 className="text-xl font-bold text-ink">{faParts.listTitle(faCategories[category] ?? category)}</h1>
+        <span className="text-[13px] text-muted">{faParts.count(toFaDigits(result.total))}</span>
       </div>
 
       <div className="flex flex-wrap gap-2 mt-4">
@@ -102,14 +106,14 @@ export default async function PartsPage({
               cat === category ? "bg-select border-select text-on-select" : "border-line bg-surface text-ink hover:border-muted"
             }`}
           >
-            {fa.categories[cat]}
+            {faCategories[cat]}
           </Link>
         ))}
       </div>
 
       <PartsListing category={category} options={options} sort={flat("sort") ?? ""}>
         {result.items.length === 0 ? (
-          <div className="bg-surface rounded-lg p-6 text-sm text-muted">{fa.parts.empty}</div>
+          <div className="bg-surface rounded-lg p-6 text-sm text-muted">{faParts.empty}</div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             {result.items.map((p) => (
@@ -120,17 +124,17 @@ export default async function PartsPage({
         {result.pages > 1 && (
           <div className="flex items-center justify-between mt-6">
             {result.page > 1 ? (
-              <Button variant="neutral" href={pageHref(result.page - 1)}>{fa.parts.prev}</Button>
+              <Button variant="neutral" href={pageHref(result.page - 1)}>{faParts.prev}</Button>
             ) : (
-              <Button variant="neutral" disabled>{fa.parts.prev}</Button>
+              <Button variant="neutral" disabled>{faParts.prev}</Button>
             )}
             <span className="text-[13px] text-muted">
-              {fa.parts.page(toFaDigits(result.page), toFaDigits(result.pages))}
+              {faParts.page(toFaDigits(result.page), toFaDigits(result.pages))}
             </span>
             {result.page < result.pages ? (
-              <Button variant="neutral" href={pageHref(result.page + 1)}>{fa.parts.next}</Button>
+              <Button variant="neutral" href={pageHref(result.page + 1)}>{faParts.next}</Button>
             ) : (
-              <Button variant="neutral" disabled>{fa.parts.next}</Button>
+              <Button variant="neutral" disabled>{faParts.next}</Button>
             )}
           </div>
         )}

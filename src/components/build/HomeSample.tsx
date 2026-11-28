@@ -2,7 +2,8 @@ import Link from "next/link";
 import DataStatusLine from "./DataStatusLine";
 import { CARD_DOT } from "./RecommendationCard";
 import { buildHref, valuesFromRequest } from "@/lib/build-query";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faHome } from "@/lib/fa/home";
 import { formatToman, toFaDigits } from "@/lib/format";
 import { getSampleBuild } from "@/lib/home-sample";
 
@@ -31,17 +32,17 @@ export default async function HomeSample() {
   if (cards.length === 0) return null;
   return (
     <section className="mb-10" aria-labelledby="home-sample-title">
-      <h2 id="home-sample-title" className="text-base font-bold text-ink mb-1">{fa.home.sampleTitle}</h2>
-      <p className="text-sm text-muted leading-6 mb-3">{fa.home.sampleLead}</p>
+      <h2 id="home-sample-title" className="text-base font-bold text-ink mb-1">{faHome.sampleTitle}</h2>
+      <p className="text-sm text-muted leading-6 mb-3">{faHome.sampleLead}</p>
       <div className="grid md:grid-cols-3 gap-4">
         {cards.map((card) => {
-          const name = fa.build.cardTitles[card.id] ?? card.id;
+          const name = faBuild.cardTitles[card.id] ?? card.id;
           const game = card.perGame[0];
           return (
             <Link
               key={card.id}
               href={href}
-              aria-label={fa.home.sampleOpen(name)}
+              aria-label={faHome.sampleOpen(name)}
               className="flex flex-col gap-1.5 bg-surface rounded-lg p-4 border-2 border-transparent hover:border-line"
             >
               <span className="flex items-center gap-2 text-base font-bold text-ink">
@@ -51,7 +52,7 @@ export default async function HomeSample() {
               <span className="text-xl font-bold text-ink">{formatToman(card.totalToman)}</span>
               {game && (
                 <span className="text-sm text-ink">
-                  {fa.home.sampleFps(game.nameFa, toFaDigits(Math.round(game.fps)))}
+                  {faHome.sampleFps(game.nameFa, toFaDigits(Math.round(game.fps)))}
                 </span>
               )}
               {card.gpuName !== null && (

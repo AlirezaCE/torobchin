@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import UpgradeCurrentSystem from "./UpgradeCurrentSystem";
 import UpgradeWants from "./UpgradeWants";
 import UpgradeResults from "./UpgradeResults";
@@ -12,13 +12,13 @@ import {
   upgradeRequest,
   type UpgradeFormState,
 } from "./upgrade-query";
-import { fa } from "@/lib/fa";
+import { faCommon } from "@/lib/fa/common";
+import { faUpgrade } from "@/lib/fa/upgrade";
 import { useExplain } from "@/lib/use-explain";
 import { isAbortError, useLatestRequest } from "@/lib/use-latest-request";
 import type { MetaResponse, UpgradeResponse } from "@/lib/view-types";
 
 export default function UpgradeForm({ meta }: { meta: MetaResponse | null }) {
-  const router = useRouter();
   const sp = useSearchParams();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const latest = useLatestRequest();
@@ -53,7 +53,7 @@ export default function UpgradeForm({ meta }: { meta: MetaResponse | null }) {
           // the same status -> message mapping as the swap panel
           if (!ticket.isLatest()) return;
           setError(
-            res.status === 429 ? fa.upgrade.rateLimited : res.status === 400 || res.status === 422 ? fa.upgrade.invalid : fa.common.error,
+            res.status === 429 ? faUpgrade.rateLimited : res.status === 400 || res.status === 422 ? faUpgrade.invalid : faCommon.error,
           );
           return;
         }
@@ -64,7 +64,7 @@ export default function UpgradeForm({ meta }: { meta: MetaResponse | null }) {
         requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: false }));
       } catch (err) {
         if (isAbortError(err) || !ticket.isLatest()) return;
-        setError(fa.common.error);
+        setError(faCommon.error);
       } finally {
         if (ticket.isLatest()) setLoading(false);
       }
@@ -77,7 +77,10 @@ export default function UpgradeForm({ meta }: { meta: MetaResponse | null }) {
   const submit = (state: UpgradeFormState): void => {
     const qs = upgradeQuery(state);
     handledKey.current = qs; // our own URL change: the effect below must not redo it
-    if (qs !== urlKey) router.push(`/upgrade?${qs}`, { scroll: false });
+    // pushState (Next keeps usePathname/useSearchParams in sync with it): a new
+    // history entry without router.push's RSC round trip, which would re-run
+    // the server page for nothing. Back/Forward restore entries Next tagged.
+    if (qs !== urlKey) window.history.pushState(null, "", `/upgrade?${qs}`);
     void search(state);
   };
 
@@ -100,7 +103,16 @@ export default function UpgradeForm({ meta }: { meta: MetaResponse | null }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <UpgradeCurrentSystem meta={meta} form={form} update={update} />
+      <UpgradeCurrentSystem
+        meta={meta}
+        cpu={form.cpu}
+        gpu={form.gpu}
+        ramType={form.ramType}
+        ramGb={form.ramGb}
+        psu={form.psu}
+        caseGpu={form.caseGpu}
+        update={update}
+      />
       <UpgradeWants
         meta={meta}
         form={form}
@@ -111,7 +123,7 @@ export default function UpgradeForm({ meta }: { meta: MetaResponse | null }) {
       />
       {/* announces progress / arrival of results to screen readers */}
       <p role="status" aria-live="polite" className="sr-only">
-        {loading ? fa.common.loading : error ? error : result ? fa.upgrade.currentStatus : ""}
+        {loading ? faCommon.loading : error ? error : result ? faUpgrade.currentStatus : ""}
       </p>
       {result && (
         <UpgradeResults result={result} explanations={explanations} explaining={explaining} headingRef={headingRef} />

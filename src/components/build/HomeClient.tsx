@@ -9,7 +9,8 @@ import BuildForm from "./BuildForm";
 import AiSearchBar from "./AiSearchBar";
 import IntentConfirm, { type IntentParsed } from "./IntentConfirm";
 import { usageOf, valuesFromRequest, type FormValues, type Usage } from "@/lib/build-query";
-import { fa } from "@/lib/fa";
+import { faCommon } from "@/lib/fa/common";
+import { faHome } from "@/lib/fa/home";
 import type { Approximation, MetaApp, MetaGame, MetaTier, Res } from "@/lib/view-types";
 
 /** What POST /api/intent understood when it could NOT find a budget. */
@@ -151,7 +152,7 @@ export default function HomeClient({
           {intent.status === "loading" && (
             <div className="flex justify-center mt-4">
               <Spinner bare />
-              <span className="sr-only">{fa.common.loading}</span>
+              <span className="sr-only">{faCommon.loading}</span>
             </div>
           )}
           {intent.status === "done" && (
@@ -165,21 +166,21 @@ export default function HomeClient({
             />
           )}
           {intent.status === "needBudget" && (
-            <p className="text-sm text-action-ink mt-4 leading-6">{fa.home.intentNeedBudget}</p>
+            <p className="text-sm text-action-ink mt-4 leading-6">{faHome.intentNeedBudget}</p>
           )}
           {intent.status === "needWorkload" && (
-            <p className="text-sm text-action-ink mt-4 leading-6">{fa.home.intentNeedWorkload}</p>
+            <p className="text-sm text-action-ink mt-4 leading-6">{faHome.intentNeedWorkload}</p>
           )}
           {intent.status === "needWorkloadAndBudget" && (
-            <p className="text-sm text-action-ink mt-4 leading-6">{fa.home.intentNeedWorkloadAndBudget}</p>
+            <p className="text-sm text-action-ink mt-4 leading-6">{faHome.intentNeedWorkloadAndBudget}</p>
           )}
         </div>
         {/* failures interrupt: role="alert" */}
         {intent.status === "failed" && (
-          <p role="alert" className="text-sm text-danger-ink mt-4 leading-6">{fa.home.intentFailed}</p>
+          <p role="alert" className="text-sm text-danger-ink mt-4 leading-6">{faHome.intentFailed}</p>
         )}
         {intent.status === "rateLimited" && (
-          <p role="alert" className="text-sm text-danger-ink mt-4 leading-6">{fa.home.tooManyRequests}</p>
+          <p role="alert" className="text-sm text-danger-ink mt-4 leading-6">{faHome.tooManyRequests}</p>
         )}
       </div>
 
@@ -191,7 +192,7 @@ export default function HomeClient({
 
       <div className="flex items-center gap-3 max-w-[680px] mx-auto my-6">
         <span className="flex-1 h-px bg-line" aria-hidden="true" />
-        <span className="text-[13px] text-muted">{fa.home.or}</span>
+        <span className="text-[13px] text-muted">{faHome.or}</span>
         <span className="flex-1 h-px bg-line" aria-hidden="true" />
       </div>
 

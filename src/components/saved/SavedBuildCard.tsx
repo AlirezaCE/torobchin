@@ -2,7 +2,9 @@
 
 import Badge, { type BadgeVariant } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faSaved } from "@/lib/fa/saved";
+import { faUpgrade } from "@/lib/fa/upgrade";
 import { formatToman, relativeTimeFa, toFaDigits } from "@/lib/format";
 import type { SavedBuild } from "@/lib/saved-builds";
 
@@ -46,7 +48,7 @@ export default function SavedBuildCard({
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={CARD_VARIANT[build.badge] ?? "neutral"}>{build.title}</Badge>
             <time dateTime={build.savedAt} title={exactDateFa(build.savedAt)} className="text-[13px] text-muted">
-              {fa.saved.savedAgo(relativeTimeFa(new Date(build.savedAt)))}
+              {faSaved.savedAgo(relativeTimeFa(new Date(build.savedAt)))}
             </time>
           </div>
           <h2 className="text-sm font-bold text-ink leading-6">{build.summary}</h2>
@@ -66,7 +68,7 @@ export default function SavedBuildCard({
               disabled={selectDisabled}
               onChange={onToggleCompare}
             />
-            {fa.saved.compareCheck}
+            {faSaved.compareCheck}
             <span className="sr-only"> {name}</span>
           </label>
         )}
@@ -80,8 +82,8 @@ export default function SavedBuildCard({
             <li key={g.gameId} className="flex items-center justify-between gap-3">
               <span className="text-ink min-w-0 truncate">{g.nameFa}</span>
               <span className="flex items-center gap-1.5 shrink-0">
-                {g.approx && <span className="text-[13px] text-muted">{fa.build.approxBadge}</span>}
-                <span className="font-bold text-ink">{fa.build.fpsLine(toFaDigits(g.fps))}</span>
+                {g.approx && <span className="text-[13px] text-muted">{faBuild.approxBadge}</span>}
+                <span className="font-bold text-ink">{faBuild.fpsLine(toFaDigits(g.fps))}</span>
               </span>
             </li>
           ))}
@@ -91,7 +93,7 @@ export default function SavedBuildCard({
               {a.levelFa ? (
                 <Badge variant={LEVEL_VARIANT[a.levelId ?? ""] ?? "neutral"}>{a.levelFa}</Badge>
               ) : (
-                <span className="font-bold text-ink shrink-0">{fa.upgrade.appScore(toFaDigits(a.score))}</span>
+                <span className="font-bold text-ink shrink-0">{faUpgrade.appScore(toFaDigits(a.score))}</span>
               )}
             </li>
           ))}
@@ -113,12 +115,12 @@ export default function SavedBuildCard({
 
       <div className="mt-auto flex items-center gap-2">
         <div className="flex-1">
-          <Button variant="outline" fullWidth href={build.url} ariaLabel={fa.saved.openAria(name)}>
-            {fa.saved.open}
+          <Button variant="outline" fullWidth href={build.url} ariaLabel={faSaved.openAria(name)}>
+            {faSaved.open}
           </Button>
         </div>
-        <Button variant="neutral" onClick={onRemove} ariaLabel={fa.saved.removeAria(name)}>
-          {fa.saved.remove}
+        <Button variant="neutral" onClick={onRemove} ariaLabel={faSaved.removeAria(name)}>
+          {faSaved.remove}
         </Button>
       </div>
     </article>

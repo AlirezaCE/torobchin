@@ -1,4 +1,4 @@
-import { fa } from "./fa";
+import { faTime } from "@/lib/fa/common";
 
 const FA = "۰۱۲۳۴۵۶۷۸۹";
 
@@ -54,10 +54,10 @@ export function formatDecimalFa(n: number, digits = 2): string {
 export function relativeTimeFa(date: Date, now = new Date()): string {
   const diffMs = now.getTime() - date.getTime();
   const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return fa.time.justNow;
-  if (minutes < 60) return fa.time.minutesAgo(toFaDigits(minutes));
+  if (minutes < 1) return faTime.justNow;
+  if (minutes < 60) return faTime.minutesAgo(toFaDigits(minutes));
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return fa.time.hoursAgo(toFaDigits(hours));
+  if (hours < 24) return faTime.hoursAgo(toFaDigits(hours));
   const days = Math.floor(hours / 24);
-  return fa.time.daysAgo(toFaDigits(days));
+  return faTime.daysAgo(toFaDigits(days));
 }

@@ -11,7 +11,7 @@ import {
   signAdminSession,
 } from "@/lib/admin-auth";
 import { clientIp } from "@/lib/forwarded";
-import { fa } from "@/lib/fa";
+import { faAdmin } from "@/lib/fa/admin";
 
 // one per server process: 5 failed logins per IP per minute -> 429
 const throttle = new LoginThrottle();
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 
   const ip = clientIp((name) => req.headers.get(name));
   if (throttle.isBlocked(ip)) {
-    return new NextResponse(fa.admin.tooManyAttempts, {
+    return new NextResponse(faAdmin.tooManyAttempts, {
       status: 429,
       headers: { "Retry-After": "60", "Content-Type": "text/plain; charset=utf-8" },
     });

@@ -1,15 +1,15 @@
-import { fa } from "@/lib/fa";
+import { faNav } from "@/lib/fa/common";
 
 /** Per-browser saved builds; the header shows a count badge on this link. */
 export const SAVED_HREF = "/saved";
 
 /** Main navigation, shared by the header and the footer. */
 export const NAV_LINKS: readonly { label: string; href: string }[] = [
-  { label: fa.nav.build, href: "/" },
-  { label: fa.nav.upgrade, href: "/upgrade" },
-  { label: fa.nav.parts, href: "/parts/gpu" },
-  { label: fa.nav.saved, href: SAVED_HREF },
-  { label: fa.nav.about, href: "/about" },
+  { label: faNav.build, href: "/" },
+  { label: faNav.upgrade, href: "/upgrade" },
+  { label: faNav.parts, href: "/parts/gpu" },
+  { label: faNav.saved, href: SAVED_HREF },
+  { label: faNav.about, href: "/about" },
 ];
 
 /** Is this menu item the current section? /build belongs to «اسمبل سیستم»,

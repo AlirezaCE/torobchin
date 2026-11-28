@@ -1,0 +1,25 @@
+// /admin (match / unknown-games tools). Only the admin route imports it.
+
+export const faAdmin = {
+  loginTitle: "ورود مدیر",
+  tokenLabel: "رمز مدیر (ADMIN_TOKEN)",
+  login: "ورود",
+  wrongToken: "رمز اشتباه است یا بخش مدیریت فعال نیست.",
+  logout: "خروج",
+  title: "بازبینی تطبیق محصولات",
+  empty: "موردی برای بازبینی نیست.",
+  current: "فعلی",
+  unknownGamesTitle: "بازی‌های ناشناخته‌ی پرتکرار",
+  unknownGamesHint: "عنوان‌هایی که کاربران گفته‌اند ولی از طریق استیم هم دسته‌بندی نشدند؛ پرتکرارها را در games.json ثبت کن.",
+  unknownGamesEmpty: "هنوز عنوان ناشناخته‌ای ثبت نشده است.",
+  unknownCount: (n: string) => `${n} بار`,
+  tooManyAttempts: "تلاش‌های ناموفق زیاد بود. یک دقیقه بعد دوباره امتحان کن.",
+  backendError: "دریافت اطلاعات از سرور ممکن نشد. چند لحظه بعد دوباره تلاش کن.",
+  matchLabel: "کالای تطبیق‌شده",
+  matchPlaceholder: "— انتخاب کالا —",
+  confirm: "تأیید",
+  ignore: "نادیده بگیر",
+  saved: "ذخیره شد",
+  ignored: "نادیده گرفته شد",
+  saveError: "خطا",
+};

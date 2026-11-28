@@ -1,6 +1,7 @@
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faPart } from "@/lib/fa/part";
 import { formatToman } from "@/lib/format";
 import type { OfferRowData } from "@/lib/view-types";
 
@@ -25,7 +26,7 @@ export default function OffersTable({ rows }: { rows: OfferRowData[] }) {
             {row.desc && <p className="text-[13px] text-muted">{row.desc}</p>}
             <span className="inline-flex gap-2 mt-1">
               {row.warranty && <Badge variant="warranty">{truncate(row.warranty, 40)}</Badge>}
-              {row.estimated && <Badge variant="estimated">{fa.build.estimatedPrice}</Badge>}
+              {row.estimated && <Badge variant="estimated">{faBuild.estimatedPrice}</Badge>}
             </span>
           </div>
           <div className="flex md:flex-col items-center md:items-end justify-between gap-2">
@@ -33,12 +34,12 @@ export default function OffersTable({ rows }: { rows: OfferRowData[] }) {
               {formatToman(row.priceToman)}
             </p>
             {row.inStock ? (
-              <Button variant="solid-sm" href={row.url} external ariaLabel={fa.part.buyFrom(row.shopName)}>
-                {fa.build.buy}
+              <Button variant="solid-sm" href={row.url} external ariaLabel={faPart.buyFrom(row.shopName)}>
+                {faBuild.buy}
               </Button>
             ) : (
               <Button variant="solid-sm" disabled>
-                {fa.build.outOfStock}
+                {faBuild.outOfStock}
               </Button>
             )}
           </div>

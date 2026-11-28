@@ -1,5 +1,5 @@
 import type { GameFpsRow, Res } from "@/lib/view-types";
-import { fa } from "@/lib/fa";
+import { faPart } from "@/lib/fa/part";
 import { toFaDigits } from "@/lib/format";
 
 /** the bar is full at this many fps */
@@ -35,7 +35,7 @@ export default function GameFpsTable({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-divider">
-            <th scope="col" className="py-2 text-start text-muted font-normal">{fa.part.gameCol}</th>
+            <th scope="col" className="py-2 text-start text-muted font-normal">{faPart.gameCol}</th>
             {cols.map((c) => (
               <th key={c} scope="col" className="py-2 text-end text-muted font-normal">{c}</th>
             ))}
@@ -55,7 +55,7 @@ export default function GameFpsTable({
         </tbody>
       </table>
       <p className="text-[13px] text-muted mt-2">{caption}</p>
-      <p className="text-[13px] text-muted">{fa.part.fpsLegend}</p>
+      <p className="text-[13px] text-muted">{faPart.fpsLegend}</p>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { Moon, Sun } from "lucide-react";
-import { fa } from "@/lib/fa";
+import { faTheme } from "@/lib/fa/common";
 import { THEME_KEY } from "@/lib/theme";
 
 /** header / browser-chrome colours per theme (= --color-surface) */
@@ -45,8 +45,8 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={fa.theme.toggle}
-      title={fa.theme.toggle}
+      aria-label={faTheme.toggle}
+      title={faTheme.toggle}
       className="flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg text-muted hover:bg-hover hover:text-ink"
     >
       <Moon size={18} className="theme-icon-moon" aria-hidden="true" />

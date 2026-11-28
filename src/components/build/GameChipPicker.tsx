@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import Chip from "@/components/ui/Chip";
-import { fa } from "@/lib/fa";
+import { faHome } from "@/lib/fa/home";
 import { toFaDigits } from "@/lib/format";
 import { matchesSearch, normalizeSearchText } from "@/lib/search-text";
 import type { MetaGame } from "@/lib/view-types";
@@ -11,7 +11,7 @@ import type { MetaGame } from "@/lib/view-types";
 /** Shows the most popular games (+ the selected ones) and hides the rest
  *  behind «بیشتر (N)», with a small filter box once expanded. Same chip
  *  semantics as before: aria-pressed, at most `max` selected. */
-export default function GameChipPicker({
+function GameChipPicker({
   games,
   selected,
   onToggle,
@@ -56,13 +56,13 @@ export default function GameChipPicker({
     <div className="flex flex-col gap-2">
       {expanded && games.length > initialCount && (
         <label className="relative block max-w-xs">
-          <span className="sr-only">{fa.home.gameFilter}</span>
+          <span className="sr-only">{faHome.gameFilter}</span>
           <Search size={14} className="absolute top-1/2 -translate-y-1/2 start-3 text-muted" aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={fa.home.gameFilter}
+            placeholder={faHome.gameFilter}
             className="w-full h-8 pointer-coarse:h-11 rounded-2xl border border-line bg-surface ps-8 pe-3 text-[13px] text-ink placeholder:text-muted"
           />
         </label>
@@ -76,7 +76,7 @@ export default function GameChipPicker({
             </Chip>
           );
         })}
-        {expanded && visible.length === 0 && <p className="text-[13px] text-muted py-1">{fa.home.gameFilterEmpty}</p>}
+        {expanded && visible.length === 0 && <p className="text-[13px] text-muted py-1">{faHome.gameFilterEmpty}</p>}
         {hiddenCount > 0 && (
           <button
             type="button"
@@ -88,7 +88,7 @@ export default function GameChipPicker({
               setQuery("");
             }}
           >
-            {expanded ? fa.home.lessItems : fa.home.moreItems(toFaDigits(hiddenCount))}
+            {expanded ? faHome.lessItems : faHome.moreItems(toFaDigits(hiddenCount))}
             <ChevronDown size={14} className={`transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
         )}
@@ -96,3 +96,6 @@ export default function GameChipPicker({
     </div>
   );
 }
+
+// memoized: parents re-render on every budget-slider tick, the chips need not
+export default memo(GameChipPicker);

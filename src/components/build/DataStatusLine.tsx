@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
 import { relativeTimeFa, toFaDigits } from "@/lib/format";
 import type { DataStatus } from "@/lib/view-types";
 
@@ -55,7 +55,7 @@ export default function DataStatusLine({
     shopNames.every((n) => TOROB_NAMES.has(n.trim().toLowerCase()));
   return (
     <p className="text-[13px] text-muted">
-      {onlyTorob ? fa.build.dataStatusTorob(ago) : fa.build.dataStatus(toFaDigits(dataStatus.shops), ago)}
+      {onlyTorob ? faBuild.dataStatusTorob(ago) : faBuild.dataStatus(toFaDigits(dataStatus.shops), ago)}
     </p>
   );
 }

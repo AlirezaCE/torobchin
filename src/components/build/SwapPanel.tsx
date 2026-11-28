@@ -10,7 +10,9 @@ import Spinner from "@/components/ui/Spinner";
 import { ClientApiError, fetchAlternatives } from "@/lib/api-client";
 import { buildHref, type FormValues } from "@/lib/build-query";
 import { markFocusResults } from "@/lib/focus-results";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faCategories } from "@/lib/fa/common";
+import { faSwap } from "@/lib/fa/swap";
 import { formatDeltaToman, formatSignedFa, formatToman, toFaDigits } from "@/lib/format";
 import type {
   AlternativesResponse,
@@ -39,8 +41,8 @@ function itemName(item: SwapAlternative): string {
 }
 
 function changeText(c: SwapChange): string {
-  const cat = fa.categories[c.category] ?? c.category;
-  return c.toName ? fa.swap.change(cat, c.toName) : fa.swap.changeRemoved(cat);
+  const cat = faCategories[c.category] ?? c.category;
+  return c.toName ? faSwap.change(cat, c.toName) : faSwap.changeRemoved(cat);
 }
 
 /** Lines under a row: fps per game (cpu/gpu), score per app, or the total score. */
@@ -52,7 +54,7 @@ function Deltas({ item, scoreKind }: { item: SwapAlternative; scoreKind: Alterna
     // daily mode CPU: only the build score moves
     if (scoreKind !== "daily" || item.scoreDelta === 0) return null;
     return (
-      <p className={`text-[13px] ${tone(item.scoreDelta)}`}>{fa.swap.score(formatSignedFa(item.scoreDelta, 1))}</p>
+      <p className={`text-[13px] ${tone(item.scoreDelta)}`}>{faSwap.score(formatSignedFa(item.scoreDelta, 1))}</p>
     );
   }
   return (
@@ -61,7 +63,7 @@ function Deltas({ item, scoreKind }: { item: SwapAlternative; scoreKind: Alterna
         <li key={g.gameId} className="text-muted">
           {g.nameFa}:{" "}
           <span className={`font-bold ${tone(g.fpsDelta)}`}>
-            {g.fpsDelta === 0 ? fa.swap.noChange : fa.swap.fps(formatSignedFa(g.fpsDelta))}
+            {g.fpsDelta === 0 ? faSwap.noChange : faSwap.fps(formatSignedFa(g.fpsDelta))}
           </span>
         </li>
       ))}
@@ -69,7 +71,7 @@ function Deltas({ item, scoreKind }: { item: SwapAlternative; scoreKind: Alterna
         <li key={a.appId} className="text-muted">
           {a.nameFa}:{" "}
           <span className={`font-bold ${tone(a.scoreDelta)}`}>
-            {a.scoreDelta === 0 ? fa.swap.noChange : fa.swap.score(formatSignedFa(a.scoreDelta, 1))}
+            {a.scoreDelta === 0 ? faSwap.noChange : faSwap.score(formatSignedFa(a.scoreDelta, 1))}
           </span>
         </li>
       ))}
@@ -102,7 +104,7 @@ export default function SwapPanel({
   const [sort, setSort] = useState<Sort>("value");
   const [chosen, setChosen] = useState<string | null>(null);
   const [navigating, startNavigation] = useTransition();
-  const categoryName = fa.categories[category] ?? category;
+  const categoryName = faCategories[category] ?? category;
 
   // no close() in a cleanup: StrictMode's dev re-run would fire `close` and
   // unmount the panel. Unmounting removes the dialog from the top layer anyway.
@@ -136,7 +138,7 @@ export default function SwapPanel({
   if (loading) {
     body = (
       <div aria-busy="true">
-        <p className="sr-only" role="status">{fa.swap.loading}</p>
+        <p className="sr-only" role="status">{faSwap.loading}</p>
         <ul className="flex flex-col">
           {[0, 1, 2, 3].map((i) => (
             <li key={i} className="py-3 border-b border-divider flex flex-col gap-2">
@@ -149,12 +151,12 @@ export default function SwapPanel({
     );
   } else if (!result.ok) {
     const msg =
-      result.status === 429 ? fa.swap.rateLimited : result.status === 400 ? fa.swap.invalid : fa.swap.error;
+      result.status === 429 ? faSwap.rateLimited : result.status === 400 ? faSwap.invalid : faSwap.error;
     body = (
       <div role="alert" className="flex flex-col items-start gap-3 py-4">
         <p className="text-sm text-ink">{msg}</p>
         <Button variant="neutral" onClick={() => setAttempt((a) => a + 1)}>
-          {fa.swap.retry}
+          {faSwap.retry}
         </Button>
       </div>
     );
@@ -166,20 +168,20 @@ export default function SwapPanel({
     body = (
       <>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
-          <p className="text-[13px] text-muted">{fa.swap.count(toFaDigits(data.items.length))}</p>
+          <p className="text-[13px] text-muted">{faSwap.count(toFaDigits(data.items.length))}</p>
           {perf && data.items.length > 1 && (
-            <div role="group" aria-label={fa.swap.sortLabel} className="flex gap-2">
+            <div role="group" aria-label={faSwap.sortLabel} className="flex gap-2">
               <Button variant="neutral" pressed={sort === "value"} onClick={() => setSort("value")}>
-                {fa.swap.sortValue}
+                {faSwap.sortValue}
               </Button>
               <Button variant="neutral" pressed={sort === "cheapest"} onClick={() => setSort("cheapest")}>
-                {fa.swap.sortCheapest}
+                {faSwap.sortCheapest}
               </Button>
             </div>
           )}
         </div>
         {items.length === 0 ? (
-          <p className="text-sm text-muted py-4">{fa.swap.empty}</p>
+          <p className="text-sm text-muted py-4">{faSwap.empty}</p>
         ) : (
           <ul className="flex flex-col border-t border-divider">
             {items.map((item) => {
@@ -199,17 +201,17 @@ export default function SwapPanel({
                       {item.isEstimated && (
                         <>
                           {" "}
-                          <Badge variant="estimated">{fa.build.estimatedPrice}</Badge>
+                          <Badge variant="estimated">{faBuild.estimatedPrice}</Badge>
                         </>
                       )}
                       {" • "}
-                      {fa.swap.total}:{" "}
+                      {faSwap.total}:{" "}
                       <span
                         className={`font-bold ${
                           item.priceDeltaToman > 0 ? "text-ink" : item.priceDeltaToman < 0 ? "text-ok-ink" : "text-muted"
                         }`}
                       >
-                        {delta ? fa.swap.deltaToman(delta) : fa.swap.samePrice}
+                        {delta ? faSwap.deltaToman(delta) : faSwap.samePrice}
                       </span>
                     </p>
                     <Deltas item={item} scoreKind={data.scoreKind} />
@@ -224,10 +226,10 @@ export default function SwapPanel({
                     <Button
                       variant="outline"
                       disabled={navigating}
-                      ariaLabel={fa.swap.chooseAria(name)}
+                      ariaLabel={faSwap.chooseAria(name)}
                       onClick={() => choose(item)}
                     >
-                      {fa.swap.choose}
+                      {faSwap.choose}
                     </Button>
                   </div>
                 </li>
@@ -237,17 +239,17 @@ export default function SwapPanel({
         )}
         {excluded.length > 0 && (
           <div className="pt-3 text-[13px] text-muted">
-            <p className="font-bold">{fa.swap.excludedTitle}</p>
+            <p className="font-bold">{faSwap.excludedTitle}</p>
             <ul className="list-disc ps-5">
               {excluded.map(([reason, n]) => (
-                <li key={reason}>{(fa.swap.excluded[reason] ?? fa.swap.excludedOther)(toFaDigits(n))}</li>
+                <li key={reason}>{(faSwap.excluded[reason] ?? faSwap.excludedOther)(toFaDigits(n))}</li>
               ))}
             </ul>
           </div>
         )}
         {navigating && (
           <p role="status" className="sr-only">
-            {fa.swap.navigating}
+            {faSwap.navigating}
           </p>
         )}
       </>
@@ -270,12 +272,12 @@ export default function SwapPanel({
       <div className="flex flex-col max-h-[inherit]">
         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-divider">
           <h2 id={titleId} className="text-base font-bold text-ink">
-            {fa.swap.title(categoryName)}
+            {faSwap.title(categoryName)}
           </h2>
           <button
             type="button"
             onClick={close}
-            aria-label={fa.swap.close}
+            aria-label={faSwap.close}
             className="w-8 h-8 pointer-coarse:w-11 pointer-coarse:h-11 inline-flex items-center justify-center rounded text-muted hover:bg-hover hover:text-ink"
           >
             <X size={18} aria-hidden="true" />
@@ -284,7 +286,7 @@ export default function SwapPanel({
         <div className="px-4 py-3 overflow-y-auto overscroll-contain">
           {current && (
             <p className="text-[13px] text-muted pb-2 truncate">
-              {fa.swap.current}: <span dir="auto" className="text-ink">{current.name}</span>
+              {faSwap.current}: <span dir="auto" className="text-ink">{current.name}</span>
               {" • "}
               {formatToman(current.priceToman)}
             </p>

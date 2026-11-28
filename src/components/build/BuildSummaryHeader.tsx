@@ -1,18 +1,19 @@
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import CopyLinkButton from "./CopyLinkButton";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faHome } from "@/lib/fa/home";
 import { toFaDigits } from "@/lib/format";
 import type { BuildRequest, RecCard } from "@/lib/view-types";
 
 /** «سیستم ۳۰۰ میلیونی برای کانتر استرایک ۲ و وارزون» — the page's h1. */
 export function buildSummaryTitle(input: BuildRequest, names: Record<string, string>): string {
   const m = Math.round(input.budgetToman / 1_000_000);
-  const budget = m === 1000 ? fa.build.summaryBudgetBillion : fa.build.summaryBudget(toFaDigits(m));
-  if (input.usage === "daily") return fa.build.summaryTitle(budget, fa.build.usageDaily);
+  const budget = m === 1000 ? faBuild.summaryBudgetBillion : faBuild.summaryBudget(toFaDigits(m));
+  if (input.usage === "daily") return faBuild.summaryTitle(budget, faBuild.usageDaily);
   const items = [...input.games, ...(input.apps ?? [])].map((id) => names[id] ?? id);
-  if (items.length === 0) return fa.build.summaryTitle(budget, fa.build.summaryGaming);
-  return fa.build.summaryTitle(budget, fa.build.summaryJoin(items));
+  if (items.length === 0) return faBuild.summaryTitle(budget, faBuild.summaryGaming);
+  return faBuild.summaryTitle(budget, faBuild.summaryJoin(items));
 }
 
 /** Results-page header: h1 with the request in words, the remaining choices
@@ -48,15 +49,15 @@ export default function BuildSummaryHeader({
         </h1>
         <div className="shrink-0 flex flex-wrap items-center gap-2">
           <Button variant="neutral" href={editHref}>
-            {fa.build.edit}
+            {faBuild.edit}
           </Button>
           <CopyLinkButton href={shareHref} />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {hasGames && <Badge>{input.resolution === "1080p" ? fa.home.res1080 : fa.home.res1440}</Badge>}
-        {hasGames && input.targetFps !== null && <Badge>{fa.home.targetChip(toFaDigits(input.targetFps))}</Badge>}
-        <Badge>{fa.home.ramGb(toFaDigits(ram))}</Badge>
+        {hasGames && <Badge>{input.resolution === "1080p" ? faHome.res1080 : faHome.res1440}</Badge>}
+        {hasGames && input.targetFps !== null && <Badge>{faHome.targetChip(toFaDigits(input.targetFps))}</Badge>}
+        <Badge>{faHome.ramGb(toFaDigits(ram))}</Badge>
       </div>
     </div>
   );

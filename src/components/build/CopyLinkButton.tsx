@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link2 } from "lucide-react";
 import Button from "@/components/ui/Button";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
 
 /** «کپی لینک این سیستم». Clipboard API first; if it is missing or refused
  *  (http, old browsers, permissions) falls back to a hidden textarea +
@@ -59,14 +59,14 @@ export default function CopyLinkButton({ href }: { href?: string | null }) {
       <Button variant="neutral" onClick={copy}>
         <span className="flex items-center gap-1.5">
           <Link2 size={16} aria-hidden="true" />
-          {fa.build.copyLink}
+          {faBuild.copyLink}
         </span>
       </Button>
       <span
         role="status"
         className={`text-[13px] font-bold ${state === "failed" ? "text-danger-ink" : "text-ok-ink"}`}
       >
-        {state === "copied" ? fa.build.copied : state === "failed" ? fa.build.copyFailed : ""}
+        {state === "copied" ? faBuild.copied : state === "failed" ? faBuild.copyFailed : ""}
       </span>
     </div>
   );

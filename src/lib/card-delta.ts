@@ -1,6 +1,6 @@
 // «۶٫۳ میلیون گران‌تر • ۳ فریم بیشتر»: how a recommendation card differs from
 // the card the user currently has selected. Pure (unit-tested).
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
 import { formatMillions, toFaDigits } from "@/lib/format";
 
 /** The numbers of a card this comparison needs (a RecCard satisfies it). */
@@ -41,15 +41,15 @@ export function cardDelta(card: DeltaCard, reference: DeltaCard | null): CardDel
 
 function priceText(diff: number): string {
   const abs = Math.abs(diff);
-  if (abs < SAME_PRICE_BELOW) return fa.build.delta.samePrice;
-  const amount = abs < 1_000_000 ? fa.build.delta.thousand(toFaDigits(Math.round(abs / 1000))) : formatMillions(abs);
-  return diff > 0 ? fa.build.delta.pricier(amount) : fa.build.delta.cheaper(amount);
+  if (abs < SAME_PRICE_BELOW) return faBuild.delta.samePrice;
+  const amount = abs < 1_000_000 ? faBuild.delta.thousand(toFaDigits(Math.round(abs / 1000))) : formatMillions(abs);
+  return diff > 0 ? faBuild.delta.pricier(amount) : faBuild.delta.cheaper(amount);
 }
 
 function metricText(m: NonNullable<CardDelta["metric"]>): string | null {
   if (m.value === 0) return null; // «no change» says nothing
   const n = toFaDigits(Math.abs(m.value));
-  const d = fa.build.delta;
+  const d = faBuild.delta;
   if (m.kind === "fps") return m.value > 0 ? d.moreFps(n) : d.lessFps(n);
   return m.value > 0 ? d.moreScore(n) : d.lessScore(n);
 }

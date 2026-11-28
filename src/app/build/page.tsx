@@ -8,7 +8,8 @@ import { ApiError, getMeta, postBuild, postCustomBuild } from "@/lib/api";
 import type { BuildRequest, BuildResponse, CustomBuildResponse } from "@/lib/view-types";
 import { BuildQuerySchema } from "@/lib/schemas";
 import { formatPartsParam } from "@/lib/build-query";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
+import { faBrand } from "@/lib/fa/common";
 import { formatMillions } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -19,17 +20,17 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const parsed = BuildQuerySchema.safeParse(sp);
   return {
-    title: parsed.success ? fa.build.pageTitle(formatMillions(parsed.data.budget * 1_000_000)) : fa.build.crumb,
+    title: parsed.success ? faBuild.pageTitle(formatMillions(parsed.data.budget * 1_000_000)) : faBuild.crumb,
   };
 }
 
 function InvalidRequest() {
   return (
     <Container>
-      <Breadcrumbs items={[{ label: fa.brand, href: "/" }, { label: fa.build.crumb }]} />
+      <Breadcrumbs items={[{ label: faBrand, href: "/" }, { label: faBuild.crumb }]} />
       <Card large>
-        <p className="text-sm text-ink mb-4">{fa.build.invalid}</p>
-        <Button variant="primary" href="/">{fa.build.backHome}</Button>
+        <p className="text-sm text-ink mb-4">{faBuild.invalid}</p>
+        <Button variant="primary" href="/">{faBuild.backHome}</Button>
       </Card>
     </Container>
   );
@@ -92,8 +93,8 @@ export default async function BuildPage({ searchParams }: { searchParams: Promis
     <Container>
       <Breadcrumbs
         items={[
-          { label: fa.brand, href: "/" },
-          { label: fa.build.crumb },
+          { label: faBrand, href: "/" },
+          { label: faBuild.crumb },
           { label: formatMillions(request.budgetToman) },
         ]}
       />

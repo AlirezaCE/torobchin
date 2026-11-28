@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useCallback, useId, useState, useTransition, type Dispatch, type SetStateAction } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
@@ -15,7 +15,8 @@ import {
   budgetFromSliderPos,
   sliderPosFromBudget,
 } from "@/lib/budget";
-import { fa } from "@/lib/fa";
+import { faCommon } from "@/lib/fa/common";
+import { faHome } from "@/lib/fa/home";
 import { formatMillions, formatMillionsToman } from "@/lib/format";
 import type { MetaApp, MetaGame, MetaTier } from "@/lib/view-types";
 
@@ -40,7 +41,8 @@ export default function BuildForm({
   tiers: MetaTier[] | null; // demand tiers («بازی دیگه») selectable like games
   apps: MetaApp[] | null; // graphics-software profiles («کار»)
   values: FormValues;
-  setValues: (v: FormValues) => void;
+  /** the page's useState setter: functional updates keep the toggles below stable */
+  setValues: Dispatch<SetStateAction<FormValues>>;
 }) {
   const router = useRouter();
   // isPending stays true until the /build page has started rendering
@@ -54,23 +56,35 @@ export default function BuildForm({
     setValues({ ...values, usage });
   };
 
-  const toggleGame = (id: string): void => {
-    setShowHint(false);
-    if (values.games.includes(id)) {
-      setValues({ ...values, games: values.games.filter((g) => g !== id) });
-    } else if (values.games.length < 3) {
-      setValues({ ...values, games: [...values.games, id] });
-    }
-  };
+  // stable identities (functional updates): the memoized GameChipPicker is not
+  // re-rendered by every budget-slider tick
+  const toggleGame = useCallback(
+    (id: string): void => {
+      setShowHint(false);
+      setValues((v) =>
+        v.games.includes(id)
+          ? { ...v, games: v.games.filter((g) => g !== id) }
+          : v.games.length < 3
+            ? { ...v, games: [...v.games, id] }
+            : v,
+      );
+    },
+    [setValues],
+  );
 
-  const toggleApp = (id: string): void => {
-    setShowHint(false);
-    if (values.apps.includes(id)) {
-      setValues({ ...values, apps: values.apps.filter((a) => a !== id) });
-    } else if (values.apps.length < 3) {
-      setValues({ ...values, apps: [...values.apps, id] });
-    }
-  };
+  const toggleApp = useCallback(
+    (id: string): void => {
+      setShowHint(false);
+      setValues((v) =>
+        v.apps.includes(id)
+          ? { ...v, apps: v.apps.filter((a) => a !== id) }
+          : v.apps.length < 3
+            ? { ...v, apps: [...v.apps, id] }
+            : v,
+      );
+    },
+    [setValues],
+  );
 
   const submittable = isSubmittable(values);
 
@@ -92,7 +106,7 @@ export default function BuildForm({
   };
 
   const hint =
-    values.usage === null ? fa.home.needUsage : values.usage === "gaming" ? fa.home.needGame : fa.home.needApp;
+    values.usage === null ? faHome.needUsage : values.usage === "gaming" ? faHome.needGame : faHome.needApp;
   const maxGames = values.games.length >= 3;
   const maxApps = values.apps.length >= 3;
 
@@ -100,7 +114,7 @@ export default function BuildForm({
     <div className="flex flex-col gap-5">
       <Slider
         id="budget-slider"
-        label={fa.home.budget}
+        label={faHome.budget}
         value={values.budgetM}
         displayValue={budgetText}
         valueText={budgetText}
@@ -108,16 +122,16 @@ export default function BuildForm({
         max={BUDGET_MAX_M}
         scale={BUDGET_SCALE}
         minLabel={formatMillions(BUDGET_MIN_M * 1_000_000)}
-        maxLabel={fa.home.budgetMaxLabel}
-        onValueChange={(budgetM) => setValues({ ...values, budgetM })}
+        maxLabel={faHome.budgetMaxLabel}
+        onValueChange={(budgetM) => setValues((v) => ({ ...v, budgetM }))}
       />
 
       <div>
-        <p className="text-sm font-bold text-ink mb-2">{fa.home.usageQuestion}</p>
-        <div data-step="usage" className="flex flex-wrap gap-2" role="group" aria-label={fa.home.usageQuestion}>
+        <p className="text-sm font-bold text-ink mb-2">{faHome.usageQuestion}</p>
+        <div data-step="usage" className="flex flex-wrap gap-2" role="group" aria-label={faHome.usageQuestion}>
           {USAGES.map((u) => (
             <Chip key={u} selected={values.usage === u} onClick={() => setUsage(u)}>
-              {fa.home.usage[u]}
+              {faHome.usage[u]}
             </Chip>
           ))}
         </div>
@@ -126,9 +140,9 @@ export default function BuildForm({
       {values.usage === "gaming" && (
         <div className="flex flex-col gap-4">
           <div data-step="games">
-            <p id={gamesQuestionId} className="text-sm font-bold text-ink mb-2">{fa.home.gamesQuestion}</p>
+            <p id={gamesQuestionId} className="text-sm font-bold text-ink mb-2">{faHome.gamesQuestion}</p>
             {games === null ? (
-              <p className="text-sm text-danger-ink">{fa.common.error}</p>
+              <p className="text-sm text-danger-ink">{faCommon.error}</p>
             ) : (
               <GameChipPicker
                 games={games}
@@ -140,7 +154,7 @@ export default function BuildForm({
           </div>
           {tiers !== null && tiers.length > 0 && (
             <div>
-              <p className="text-sm text-muted mb-2">{fa.home.otherGames}</p>
+              <p className="text-sm text-muted mb-2">{faHome.otherGames}</p>
               <div className="flex flex-wrap gap-2">
                 {tiers.map((t) => (
                   <Chip
@@ -160,9 +174,9 @@ export default function BuildForm({
 
       {values.usage === "work" && (
         <div data-step="apps">
-          <p className="text-sm font-bold text-ink mb-2">{fa.home.appsQuestion}</p>
+          <p className="text-sm font-bold text-ink mb-2">{faHome.appsQuestion}</p>
           {apps === null ? (
-            <p className="text-sm text-danger-ink">{fa.common.error}</p>
+            <p className="text-sm text-danger-ink">{faCommon.error}</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {apps.map((a) => (
@@ -180,15 +194,15 @@ export default function BuildForm({
         </div>
       )}
 
-      {values.usage === "daily" && <p className="text-sm text-ink leading-6">{fa.home.dailyNote}</p>}
+      {values.usage === "daily" && <p className="text-sm text-ink leading-6">{faHome.dailyNote}</p>}
 
-      <p className="text-[13px] text-muted leading-5">{fa.home.filtersLater}</p>
+      <p className="text-[13px] text-muted leading-5">{faHome.filtersLater}</p>
 
       <div className="flex flex-col gap-2">
         {/* until a purpose and a game / software are chosen the button looks
             inactive but stays clickable: the click says what is missing */}
         <Button variant="primary" fullWidth onClick={submit} disabled={isPending} inactive={!submittable && !isPending}>
-          {isPending ? fa.common.loading : fa.home.submit}
+          {isPending ? faCommon.loading : faHome.submit}
         </Button>
         {showHint && !submittable && (
           <p className="text-sm text-danger-ink" role="alert">{hint}</p>
@@ -196,8 +210,8 @@ export default function BuildForm({
       </div>
 
       <p className="text-sm text-muted">
-        {fa.home.upgradeHint}{" "}
-        <Link href="/upgrade" className="text-brand hover:underline">{fa.home.upgradeLink}</Link>
+        {faHome.upgradeHint}{" "}
+        <Link href="/upgrade" className="text-brand hover:underline">{faHome.upgradeLink}</Link>
       </p>
     </div>
   );

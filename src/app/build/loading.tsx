@@ -2,7 +2,7 @@
 import Container from "@/components/layout/Container";
 import Skeleton from "@/components/ui/Skeleton";
 import Spinner from "@/components/ui/Spinner";
-import { fa } from "@/lib/fa";
+import { faLoading } from "@/lib/fa/common";
 
 export default function BuildLoading() {
   return (
@@ -10,7 +10,7 @@ export default function BuildLoading() {
       <div className="h-[52px]" aria-hidden="true" />
       <div className="flex items-center gap-2 mb-4" role="status">
         <Spinner />
-        <span className="text-sm text-muted">{fa.loading.build}</span>
+        <span className="text-sm text-muted">{faLoading.build}</span>
       </div>
       <div className="flex flex-wrap gap-2 mb-4">
         <Skeleton width={90} height={24} />

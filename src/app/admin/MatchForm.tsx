@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
-import { fa } from "@/lib/fa";
+import { faAdmin } from "@/lib/fa/admin";
 
 // The browser sends the httpOnly fy_admin cookie automatically (same origin),
 // and Next.js forwards it to Django. So this component never sees the token.
@@ -42,8 +42,8 @@ export default function MatchForm({
   return (
     <div className="flex flex-wrap items-center gap-2 mt-3">
       <div className="w-72">
-        <Select value={productId} onChange={(e) => setProductId(e.target.value)} ariaLabel={fa.admin.matchLabel}>
-          <option value="">{fa.admin.matchPlaceholder}</option>
+        <Select value={productId} onChange={(e) => setProductId(e.target.value)} ariaLabel={faAdmin.matchLabel}>
+          <option value="">{faAdmin.matchPlaceholder}</option>
           {candidates.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
@@ -54,15 +54,15 @@ export default function MatchForm({
         disabled={busy || !productId}
         onClick={() => void send({ offerId, productId })}
       >
-        {fa.admin.confirm}
+        {faAdmin.confirm}
       </Button>
       <Button variant="neutral" disabled={busy} onClick={() => void send({ offerId, productId: null, ignore: true })}>
-        {fa.admin.ignore}
+        {faAdmin.ignore}
       </Button>
       <span role="status" className="text-[13px]">
-        {done === "saved" && <span className="text-ok-ink">{fa.admin.saved}</span>}
-        {done === "ignored" && <span className="text-muted">{fa.admin.ignored}</span>}
-        {done === "error" && <span className="text-danger-ink">{fa.admin.saveError}</span>}
+        {done === "saved" && <span className="text-ok-ink">{faAdmin.saved}</span>}
+        {done === "ignored" && <span className="text-muted">{faAdmin.ignored}</span>}
+        {done === "error" && <span className="text-danger-ink">{faAdmin.saveError}</span>}
       </span>
     </div>
   );

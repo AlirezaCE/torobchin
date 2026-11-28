@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import Button from "@/components/ui/Button";
-import { fa } from "@/lib/fa";
+import { faSaved } from "@/lib/fa/saved";
 import { savedBuildUrl } from "@/lib/build-query";
 import { createSnapshot, savedBuildId } from "@/lib/saved-builds";
 import { deleteSavedBuild, saveBuild, useSavedBuilds, useSavedBuildsAvailable } from "@/lib/use-saved-builds";
@@ -35,13 +35,13 @@ export default function SaveBuildButton({
 
   const toggle = (): void => {
     if (isSaved) {
-      if (deleteSavedBuild(id)) setAnnounce(fa.saved.announceRemoved);
+      if (deleteSavedBuild(id)) setAnnounce(faSaved.announceRemoved);
       return;
     }
     // the card's own parts are part of the URL, so reopening a saved build
     // shows these parts again instead of re-running the recommender
     const url = savedBuildUrl(request, card.parts) ?? `${window.location.pathname}${window.location.search}`;
-    if (saveBuild(createSnapshot({ card, request, title, summary, url }))) setAnnounce(fa.saved.announceSaved);
+    if (saveBuild(createSnapshot({ card, request, title, summary, url }))) setAnnounce(faSaved.announceSaved);
   };
 
   return (
@@ -49,12 +49,12 @@ export default function SaveBuildButton({
       <Button
         variant={isSaved ? "hollow" : "neutral"}
         pressed={isSaved}
-        ariaLabel={fa.saved.saveAria(title)}
+        ariaLabel={faSaved.saveAria(title)}
         onClick={toggle}
       >
         <span className="flex items-center gap-1">
           {isSaved ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
-          {fa.saved.save}
+          {faSaved.save}
         </span>
       </Button>
       <span role="status" aria-live="polite" className="sr-only">

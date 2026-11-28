@@ -7,7 +7,7 @@ import HomeHero from "@/components/build/HomeHero";
 import HomeSample, { SampleFreshness } from "@/components/build/HomeSample";
 import { getMeta } from "@/lib/api";
 import { parseHomeQuery } from "@/lib/build-query";
-import { fa } from "@/lib/fa";
+import { faHome } from "@/lib/fa/home";
 import { toFaDigits } from "@/lib/format";
 import type { MetaApp, MetaGame, MetaTier } from "@/lib/view-types";
 
@@ -24,7 +24,7 @@ async function loadMeta(): Promise<{ games: MetaGame[]; tiers: MetaTier[]; apps:
       apps: (data.apps ?? []).map((a) => ({ id: a.id, nameFa: a.nameFa, examplesFa: a.examplesFa })),
     };
   } catch {
-    return null; // backend is down -> the form shows fa.common.error instead of game chips
+    return null; // backend is down -> the form shows faCommon.error instead of game chips
   }
 }
 
@@ -54,9 +54,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
       </Suspense>
 
       <div className="mt-10 mb-8">
-        <SectionTitle>{fa.home.howTitle}</SectionTitle>
+        <SectionTitle>{faHome.howTitle}</SectionTitle>
         <div className="grid md:grid-cols-3 gap-4">
-          {fa.home.how.map((item, i) => (
+          {faHome.how.map((item, i) => (
             <Card key={item.title}>
               <div className="flex items-center gap-3 mb-2">
                 <span className="w-8 h-8 rounded-full bg-brand-fill text-white font-bold flex items-center justify-center">

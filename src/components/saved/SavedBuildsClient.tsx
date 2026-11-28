@@ -6,7 +6,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import SavedBuildCard from "./SavedBuildCard";
 import CompareTable from "./CompareTable";
-import { fa } from "@/lib/fa";
+import { faSaved } from "@/lib/fa/saved";
 import { toFaDigits } from "@/lib/format";
 import { MAX_COMPARE } from "@/lib/saved-builds";
 import { deleteSavedBuild, useHydrated, useSavedBuilds, useSavedBuildsAvailable } from "@/lib/use-saved-builds";
@@ -59,7 +59,7 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
 
   const remove = (id: string): void => {
     if (!deleteSavedBuild(id)) return;
-    setAnnounce(fa.saved.announceRemoved);
+    setAnnounce(faSaved.announceRemoved);
     setPicked(selected.filter((x) => x !== id));
     if (compareIds.includes(id)) goCompare(compareIds.filter((x) => x !== id), "replace");
   };
@@ -75,7 +75,7 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
   if (!available) {
     return (
       <Card>
-        <p className="text-sm text-ink">{fa.saved.unavailable}</p>
+        <p className="text-sm text-ink">{faSaved.unavailable}</p>
       </Card>
     );
   }
@@ -85,10 +85,10 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
       <>
         {live}
         <Card large className="flex flex-col items-start gap-3">
-          <h2 className="text-base font-bold text-ink">{fa.saved.emptyTitle}</h2>
-          <p className="text-sm text-muted leading-7">{fa.saved.emptyBody}</p>
+          <h2 className="text-base font-bold text-ink">{faSaved.emptyTitle}</h2>
+          <p className="text-sm text-muted leading-7">{faSaved.emptyBody}</p>
           <Button variant="primary" href="/">
-            {fa.saved.emptyCta}
+            {faSaved.emptyCta}
           </Button>
         </Card>
       </>
@@ -105,7 +105,7 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
       {builds.length >= 2 && (
         <div className="flex flex-wrap items-center justify-between gap-3 bg-surface rounded-lg px-4 py-3">
           <p className="text-sm text-muted">
-            {selected.length >= MAX_COMPARE ? fa.saved.compareMax : fa.saved.compareHint}
+            {selected.length >= MAX_COMPARE ? faSaved.compareMax : faSaved.compareHint}
           </p>
           <Button
             variant="primary"
@@ -115,12 +115,12 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
               goCompare(selected);
             }}
           >
-            {fa.saved.compareButton(toFaDigits(selected.length))}
+            {faSaved.compareButton(toFaDigits(selected.length))}
           </Button>
         </div>
       )}
 
-      {missing && compareIds.length > 0 && <p className="text-sm text-warn-ink">{fa.saved.compareMissing}</p>}
+      {missing && compareIds.length > 0 && <p className="text-sm text-warn-ink">{faSaved.compareMissing}</p>}
 
       {showCompare && (
         <section ref={tableRef} className="scroll-mt-4">
@@ -149,7 +149,7 @@ export default function SavedBuildsClient({ fallback }: { fallback: ReactNode })
         ))}
       </ul>
 
-      <p className="text-[13px] text-muted leading-6">{fa.saved.priceNote}</p>
+      <p className="text-[13px] text-muted leading-6">{faSaved.priceNote}</p>
     </div>
   );
 }

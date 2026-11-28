@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
-import { fa } from "@/lib/fa";
+import { faBrand } from "@/lib/fa/common";
+import { faMeta } from "@/lib/fa/meta";
 
 // Colors = globals.css tokens: --color-brand (#d73948), --color-page (#f1f5f9).
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: fa.brand,
-    short_name: fa.brand,
-    description: fa.meta.description,
+    name: faBrand,
+    short_name: faBrand,
+    description: faMeta.description,
     lang: "fa",
     dir: "rtl",
     start_url: "/",

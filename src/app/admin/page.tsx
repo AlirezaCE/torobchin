@@ -7,7 +7,7 @@ import AdminLogin from "./AdminLogin";
 import MatchForm from "./MatchForm";
 import { ApiError, fetchJson } from "@/lib/api";
 import { ADMIN_COOKIE, adminToken, verifyAdminSession } from "@/lib/admin-auth";
-import { fa } from "@/lib/fa";
+import { faAdmin } from "@/lib/fa/admin";
 import { formatToman, toFaDigits } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -57,8 +57,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     return (
       <Container>
         <Card large className="my-6">
-          <h1 className="text-xl font-bold text-ink mb-2">{fa.admin.title}</h1>
-          <p role="alert" className="text-sm text-danger-ink">{fa.admin.backendError}</p>
+          <h1 className="text-xl font-bold text-ink mb-2">{faAdmin.title}</h1>
+          <p role="alert" className="text-sm text-danger-ink">{faAdmin.backendError}</p>
         </Card>
       </Container>
     );
@@ -67,21 +67,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return (
     <Container>
       <div className="flex items-center justify-between gap-3 my-4">
-        <h1 className="text-xl font-bold text-ink">{fa.admin.title}</h1>
+        <h1 className="text-xl font-bold text-ink">{faAdmin.title}</h1>
         <form method="post" action="/admin/session">
           <input type="hidden" name="logout" value="1" />
-          <Button variant="neutral" type="submit">{fa.admin.logout}</Button>
+          <Button variant="neutral" type="submit">{faAdmin.logout}</Button>
         </form>
       </div>
       {rows.length === 0 ? (
-        <div className="bg-surface rounded-lg p-6 text-sm text-muted">{fa.admin.empty}</div>
+        <div className="bg-surface rounded-lg p-6 text-sm text-muted">{faAdmin.empty}</div>
       ) : (
         <div className="flex flex-col gap-3">
           {rows.map((row) => (
             <div key={row.id} className="bg-surface rounded-lg p-4">
               <p className="text-sm font-bold text-ink" dir="auto">{row.title}</p>
               <p className="text-[13px] text-muted mt-1">
-                {row.shopName} • {formatToman(row.priceToman)} • {fa.admin.current}: {row.current ?? "—"} ({row.matchMethod})
+                {row.shopName} • {formatToman(row.priceToman)} • {faAdmin.current}: {row.current ?? "—"} ({row.matchMethod})
               </p>
               <MatchForm offerId={row.id} candidates={row.candidates} />
             </div>
@@ -90,16 +90,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       )}
 
       <div className="mt-8">
-        <h2 className="text-lg font-bold text-ink mb-1">{fa.admin.unknownGamesTitle}</h2>
-        <p className="text-[13px] text-muted mb-3">{fa.admin.unknownGamesHint}</p>
+        <h2 className="text-lg font-bold text-ink mb-1">{faAdmin.unknownGamesTitle}</h2>
+        <p className="text-[13px] text-muted mb-3">{faAdmin.unknownGamesHint}</p>
         {unknownGames.length === 0 ? (
-          <div className="bg-surface rounded-lg p-6 text-sm text-muted">{fa.admin.unknownGamesEmpty}</div>
+          <div className="bg-surface rounded-lg p-6 text-sm text-muted">{faAdmin.unknownGamesEmpty}</div>
         ) : (
           <div className="bg-surface rounded-lg p-4 flex flex-col gap-2">
             {unknownGames.map((row) => (
               <div key={row.title} className="flex items-center justify-between text-sm">
                 <span className="text-ink" dir="auto">{row.title}</span>
-                <span className="text-muted">{fa.admin.unknownCount(toFaDigits(row.count))}</span>
+                <span className="text-muted">{faAdmin.unknownCount(toFaDigits(row.count))}</span>
               </div>
             ))}
           </div>

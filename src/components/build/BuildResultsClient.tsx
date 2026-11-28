@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import Card from "@/components/ui/Card";
 import SectionTitle from "@/components/ui/SectionTitle";
-import Skeleton from "@/components/ui/Skeleton";
+import LazyBudgetChart from "./LazyBudgetChart";
 import RecommendationCard from "./RecommendationCard";
 import PartsList from "./PartsList";
 import CompatChecklist from "./CompatChecklist";
@@ -17,15 +16,9 @@ import NoResultState from "./NoResultState";
 import SwapPanel from "./SwapPanel";
 import { buildHref, homeHref, partsMapOf, savedBuildUrl, valuesFromRequest } from "@/lib/build-query";
 import { consumeFocusResults } from "@/lib/focus-results";
-import { fa } from "@/lib/fa";
+import { faBuild } from "@/lib/fa/build";
 import { useExplain } from "@/lib/use-explain";
 import type { BuildResponse, RecCard, SwapCategory } from "@/lib/view-types";
-
-// recharts is heavy and the chart sits below the fold: load it in the browser only
-const BudgetChart = dynamic(() => import("./BudgetChart"), {
-  ssr: false,
-  loading: () => <Skeleton className="h-60 md:h-72 w-full" />,
-});
 
 export default function BuildResultsClient({
   response,
@@ -46,7 +39,7 @@ export default function BuildResultsClient({
   const cards = custom ? [custom.card, ...recCards] : recCards;
   const daily = input.usage === "daily";
   const scoreMode = daily || cards[0]?.scoreKind === "index" || cards[0]?.scoreKind === "daily";
-  const cardTitles = daily ? fa.build.cardTitlesDaily : fa.build.cardTitles;
+  const cardTitles = daily ? faBuild.cardTitlesDaily : faBuild.cardTitles;
   const [selectedCardId, setSelectedCardId] = useState<string>(cards[0]?.id ?? "");
   // one /api/explain call per response (the page remounts this component per
   // response via key); aborted on unmount, StrictMode-safe. The custom card
@@ -120,13 +113,13 @@ export default function BuildResultsClient({
 
       {customFailed && (
         <p role="status" className="text-sm leading-6 bg-warn-bg text-warn-ink rounded-lg p-3">
-          {fa.build.customNotice}
+          {faBuild.customNotice}
         </p>
       )}
       {custom && (
         <p className="text-sm">
           <Link href={buildHref(formValues)} className="text-brand font-bold hover:underline">
-            {fa.build.backToRecs}
+            {faBuild.backToRecs}
           </Link>
         </p>
       )}
@@ -156,7 +149,7 @@ export default function BuildResultsClient({
         <div ref={partsRef} className="scroll-mt-4">
           <Card>
             <SectionTitle>
-              {fa.build.partsTitle(cardTitles[selectedCard.id] ?? selectedCard.id)}
+              {faBuild.partsTitle(cardTitles[selectedCard.id] ?? selectedCard.id)}
             </SectionTitle>
             <PartsList
               parts={selectedCard.parts}
@@ -181,17 +174,17 @@ export default function BuildResultsClient({
       {selectedCard && (
         <div className="grid md:grid-cols-2 gap-4">
           <Card>
-            <SectionTitle>{fa.build.compatTitle}</SectionTitle>
+            <SectionTitle>{faBuild.compatTitle}</SectionTitle>
             <CompatChecklist items={selectedCard.compat} />
           </Card>
           <Card>
-            <SectionTitle>{scoreMode ? fa.build.chartTitleIndex : fa.build.chartTitle}</SectionTitle>
-            <BudgetChart
+            <SectionTitle>{scoreMode ? faBuild.chartTitleIndex : faBuild.chartTitle}</SectionTitle>
+            <LazyBudgetChart
               points={chart.points}
               marks={chart.marks}
               budgetToman={chart.budgetToman}
               titles={cardTitles}
-              unit={scoreMode ? fa.build.chartUnitScore : fa.build.chartUnitFps}
+              unit={scoreMode ? faBuild.chartUnitScore : faBuild.chartUnitFps}
             />
             {diminishingText && <p className="text-sm text-muted mt-2">{diminishingText}</p>}
           </Card>
@@ -199,8 +192,8 @@ export default function BuildResultsClient({
       )}
 
       <p className="text-sm leading-6 bg-warn-bg text-warn-ink rounded-lg p-3">
-        {scoreMode ? fa.build.estimateWarnScore : fa.build.estimateWarn}{" "}
-        <Link href="/about" className="text-warn-ink font-bold underline">{fa.build.howWeCalc}</Link>
+        {scoreMode ? faBuild.estimateWarnScore : faBuild.estimateWarn}{" "}
+        <Link href="/about" className="text-warn-ink font-bold underline">{faBuild.howWeCalc}</Link>
       </p>
     </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 /** One request "ticket": pass `signal` to fetch and check `isLatest()` before
  *  you set state, so an older, slower answer can never overwrite a newer one. */
@@ -40,7 +40,8 @@ export function useLatestRequest(): { start: () => RequestTicket; abort: () => v
     current.current = null;
   }, []);
 
-  return { start, abort };
+  // stable identity: effects / callbacks may list it as a dependency without re-running on every render
+  return useMemo(() => ({ start, abort }), [start, abort]);
 }
 
 /** True for the error fetch throws after its AbortSignal fired. */
