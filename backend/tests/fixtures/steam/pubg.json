@@ -1,0 +1,14 @@
+{
+  "578080": {
+    "success": true,
+    "data": {
+      "id": 578080,
+      "type": "game",
+      "name": "PUBG: BATTLEGROUNDS",
+      "pc_requirements": {
+        "minimum": "<ul><li><strong>OS:</strong> 64-bit Windows 10</li><li><strong>Processor:</strong> Intel Core i5-4430 / AMD FX-6300</li><li><strong>Memory:</strong> 8 GB RAM</li><li><strong>Graphics:</strong> NVIDIA GeForce GTX 960 2GB / AMD Radeon R7 370 2GB</li><li><strong>DirectX:</strong> Version 11</li><li><strong>Network:</strong> Broadband Internet connection</li><li><strong>Storage:</strong> 40 GB available space</li></ul>",
+        "recommended": "<ul><li><strong>OS:</strong> 64-bit Windows 10</li><li><strong>Processor:</strong> Intel Core i5-6600K / AMD Ryzen 5 1600</li><li><strong>Memory:</strong> 16 GB RAM</li><li><strong>Graphics:</strong> NVIDIA GeForce GTX 1060 3GB / AMD Radeon RX 580 4GB</li><li><strong>DirectX:</strong> Version 11</li><li><strong>Network:</strong> Broadband Internet connection</li><li><strong>Storage:</strong> 40 GB available space</li></ul>"
+      }
+    }
+  }
+}

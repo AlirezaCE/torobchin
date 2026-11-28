@@ -1,0 +1,155 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import SavedBuildCard from "./SavedBuildCard";
+import CompareTable from "./CompareTable";
+import { fa } from "@/lib/fa";
+import { toFaDigits } from "@/lib/format";
+import { MAX_COMPARE } from "@/lib/saved-builds";
+import { deleteSavedBuild, useHydrated, useSavedBuilds, useSavedBuildsAvailable } from "@/lib/use-saved-builds";
+
+/** ?compare=id1,id2 -> ids (deduped, at most 3). */
+function parseCompare(v: string | null): string[] {
+  if (!v) return [];
+  return [...new Set(v.split(",").map((s) => s.trim()).filter(Boolean))].slice(0, MAX_COMPARE);
+}
+
+export default function SavedBuildsClient({ fallback }: { fallback: ReactNode }) {
+  const hydrated = useHydrated();
+  const available = useSavedBuildsAvailable();
+  const builds = useSavedBuilds();
+  const params = useSearchParams();
+  const pathname = usePathname() ?? "/saved";
+
+  const compareParam = params.get("compare");
+  const compareIds = parseCompare(compareParam);
+  const compareBuilds = compareIds.flatMap((id) => builds.filter((b) => b.id === id));
+  const showCompare = compareBuilds.length >= 2;
+
+  // checkbox selection; null = follow the URL (shared ?compare= link)
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const selected = (picked ?? compareIds).filter((id) => builds.some((b) => b.id === id));
+  const [announce, setAnnounce] = useState("");
+
+  const tableRef = useRef<HTMLElement>(null);
+  const scrollToTable = useRef(false);
+  useEffect(() => {
+    if (!scrollToTable.current || !showCompare) return;
+    scrollToTable.current = false;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    tableRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    tableRef.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, [compareParam, showCompare]);
+
+  // native history API: Next syncs useSearchParams without a server round trip
+  const goCompare = (ids: string[], mode: "push" | "replace" = "push"): void => {
+    const href = ids.length >= 2 ? `${pathname}?compare=${ids.map(encodeURIComponent).join(",")}` : pathname;
+    if (mode === "push") window.history.pushState(null, "", href);
+    else window.history.replaceState(null, "", href);
+  };
+
+  const toggle = (id: string): void => {
+    const cur = selected;
+    if (cur.includes(id)) setPicked(cur.filter((x) => x !== id));
+    else if (cur.length < MAX_COMPARE) setPicked([...cur, id]);
+  };
+
+  const remove = (id: string): void => {
+    if (!deleteSavedBuild(id)) return;
+    setAnnounce(fa.saved.announceRemoved);
+    setPicked(selected.filter((x) => x !== id));
+    if (compareIds.includes(id)) goCompare(compareIds.filter((x) => x !== id), "replace");
+  };
+
+  const live = (
+    <p role="status" aria-live="polite" className="sr-only">
+      {announce}
+    </p>
+  );
+
+  if (!hydrated) return <>{fallback}</>;
+
+  if (!available) {
+    return (
+      <Card>
+        <p className="text-sm text-ink">{fa.saved.unavailable}</p>
+      </Card>
+    );
+  }
+
+  if (builds.length === 0) {
+    return (
+      <>
+        {live}
+        <Card large className="flex flex-col items-start gap-3">
+          <h2 className="text-base font-bold text-ink">{fa.saved.emptyTitle}</h2>
+          <p className="text-sm text-muted leading-7">{fa.saved.emptyBody}</p>
+          <Button variant="primary" href="/">
+            {fa.saved.emptyCta}
+          </Button>
+        </Card>
+      </>
+    );
+  }
+
+  const canCompare = selected.length >= 2 && selected.length <= MAX_COMPARE;
+  const missing = compareIds.length > compareBuilds.length;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {live}
+
+      {builds.length >= 2 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-surface rounded-lg px-4 py-3">
+          <p className="text-sm text-muted">
+            {selected.length >= MAX_COMPARE ? fa.saved.compareMax : fa.saved.compareHint}
+          </p>
+          <Button
+            variant="primary"
+            disabled={!canCompare}
+            onClick={() => {
+              scrollToTable.current = true;
+              goCompare(selected);
+            }}
+          >
+            {fa.saved.compareButton(toFaDigits(selected.length))}
+          </Button>
+        </div>
+      )}
+
+      {missing && compareIds.length > 0 && <p className="text-sm text-warn-ink">{fa.saved.compareMissing}</p>}
+
+      {showCompare && (
+        <section ref={tableRef} className="scroll-mt-4">
+          <CompareTable
+            builds={compareBuilds}
+            onClose={() => {
+              setPicked(null);
+              goCompare([]);
+            }}
+          />
+        </section>
+      )}
+
+      <ul className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {builds.map((b) => (
+          <li key={b.id} className="min-w-0">
+            <SavedBuildCard
+              build={b}
+              selected={selected.includes(b.id)}
+              selectDisabled={!selected.includes(b.id) && selected.length >= MAX_COMPARE}
+              showCompare={builds.length >= 2}
+              onToggleCompare={() => toggle(b.id)}
+              onRemove={() => remove(b.id)}
+            />
+          </li>
+        ))}
+      </ul>
+
+      <p className="text-xs text-muted leading-6">{fa.saved.priceNote}</p>
+    </div>
+  );
+}

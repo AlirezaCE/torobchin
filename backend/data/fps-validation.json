@@ -1,0 +1,5 @@
+[
+  {"gameId":"cyberpunk","resolution":"1080p","gpuChipId":"rtx-4060","cpuId":"r7-9800x3d","measuredFps":67.3,"source":"https://www.computerbase.de/artikel/grafikkarten/nvidia-geforce-rtx-4060-test.84658/ — Cyberpunk 2077, 1.920 × 1.080, max settings without RT, average FPS on the editorial test system (GPU-limited)"},
+  {"gameId":"warzone","resolution":"1080p","gpuChipId":"rtx-4060","cpuId":"r7-9800x3d","measuredFps":102.1,"source":"https://www.computerbase.de/artikel/grafikkarten/nvidia-geforce-rtx-5060-test.92811/ — Call of Duty: Black Ops 6 (the Warzone engine), 1.920 × 1.080, DLSS/FSR Quality, average FPS (GPU-limited)"},
+  {"gameId":"warzone","resolution":"1440p","gpuChipId":"rtx-4060","cpuId":"r7-9800x3d","measuredFps":40.0,"source":"https://www.computerbase.de/artikel/grafikkarten/nvidia-geforce-rtx-5060-test.92811/ — Call of Duty: Black Ops 6, 2.560 × 1.440, native rendering, average FPS (GPU-limited)"}
+]

@@ -1,0 +1,14 @@
+{
+  "271590": {
+    "success": true,
+    "data": {
+      "id": 271590,
+      "type": "game",
+      "name": "Grand Theft Auto V Legacy",
+      "pc_requirements": {
+        "minimum": "<ul><li><strong>OS:</strong> Windows 10 64 Bit</li><li><strong>Processor:</strong> Intel Core 2 Quad CPU Q6600 @ 2.40GHz (4 CPUs) / AMD Phenom 9850 Quad-Core</li><li><strong>Memory:</strong> 4 GB RAM</li><li><strong>Graphics:</strong> NVIDIA 9800 GT 1GB / AMD HD 4870 1GB (DX 10, 10.1, 11)</li><li><strong>Storage:</strong> 72 GB available space</li></ul>",
+        "recommended": "<ul><li><strong>OS:</strong> Windows 10 64 Bit</li><li><strong>Processor:</strong> Intel Core i5 3470 @ 3.2GHz (4 CPUs) / AMD X8 FX-8350 @ 4GHz (8 CPUs)</li><li><strong>Memory:</strong> 8 GB RAM</li><li><strong>Graphics:</strong> NVIDIA GTX 660 2GB / AMD HD 7870 2GB</li><li><strong>Storage:</strong> 72 GB available space</li></ul>"
+      }
+    }
+  }
+}

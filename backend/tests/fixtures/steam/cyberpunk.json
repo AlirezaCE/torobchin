@@ -1,0 +1,14 @@
+{
+  "1091500": {
+    "success": true,
+    "data": {
+      "id": 1091500,
+      "type": "game",
+      "name": "Cyberpunk 2077",
+      "pc_requirements": {
+        "minimum": "<ul><li><strong>OS:</strong> 64-bit Windows 10</li><li><strong>Processor:</strong> Core i7-6700 or Ryzen 5 1600</li><li><strong>Memory:</strong> 12 GB RAM</li><li><strong>Graphics:</strong> GeForce GTX 1060 6GB or Radeon RX 580 8GB or Arc A380</li><li><strong>Storage:</strong> 70 GB SSD available space</li></ul>",
+        "recommended": "<ul><li><strong>OS:</strong> 64-bit Windows 10</li><li><strong>Processor:</strong> Core i7-12700 or Ryzen 7 7800X3D</li><li><strong>Memory:</strong> 16 GB RAM</li><li><strong>Graphics:</strong> GeForce RTX 2060 SUPER or Radeon RX 5700 XT or Arc A770</li><li><strong>Storage:</strong> 70 GB SSD available space</li></ul>"
+      }
+    }
+  }
+}

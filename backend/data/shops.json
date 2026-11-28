@@ -1,0 +1,34 @@
+[
+  {
+    "id": "shop-1",
+    "name": "نام فروشگاه ۱",
+    "city": "تهران",
+    "baseUrl": "https://example-shop-1.ir",
+    "enabled": false,
+    "currency": "toman",
+    "delayMs": 2000,
+    "maxProducts": 400,
+    "discovery": {
+      "type": "sitemap",
+      "sitemapUrls": ["https://example-shop-1.ir/product-sitemap.xml"],
+      "urlIncludesAny": ["rtx", "gtx", "rx-", "radeon", "geforce", "core-i", "ryzen", "کارت-گرافیک", "پردازنده"]
+    },
+    "selectors": { "title": "h1", "price": ".price ins .amount, .price .amount", "inStock": ".stock.in-stock", "productLink": "" }
+  },
+  {
+    "id": "shop-2",
+    "name": "نام فروشگاه ۲",
+    "city": "تهران",
+    "baseUrl": "https://example-shop-2.ir",
+    "enabled": false,
+    "currency": "toman",
+    "delayMs": 2000,
+    "maxProducts": 400,
+    "discovery": {
+      "type": "listing",
+      "listingUrls": ["https://example-shop-2.ir/product-category/graphic-card/page/{page}/"],
+      "maxPages": 5
+    },
+    "selectors": { "title": "h1", "price": ".price", "inStock": "", "productLink": "a.woocommerce-LoopProduct-link" }
+  }
+]

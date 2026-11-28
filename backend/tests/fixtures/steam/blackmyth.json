@@ -1,0 +1,14 @@
+{
+  "2358720": {
+    "success": true,
+    "data": {
+      "id": 2358720,
+      "type": "game",
+      "name": "Black Myth: Wukong",
+      "pc_requirements": {
+        "minimum": "<ul><li><strong>OS:</strong> Windows 10 64-bit</li><li><strong>Processor:</strong> Intel Core i5-8400 / AMD Ryzen 5 1600</li><li><strong>Memory:</strong> 16 GB RAM</li><li><strong>Graphics:</strong> NVIDIA GeForce GTX 1060 6GB / AMD Radeon RX 580 8GB</li><li><strong>Storage:</strong> 130 GB available space</li></ul>",
+        "recommended": "<ul><li><strong>OS:</strong> Windows 10 64-bit</li><li><strong>Processor:</strong> Intel Core i7-9700 / AMD Ryzen 5 5600X</li><li><strong>Memory:</strong> 32 GB RAM</li><li><strong>Graphics:</strong> NVIDIA GeForce RTX 4060 / AMD Radeon RX 7700 XT</li><li><strong>Storage:</strong> 130 GB available space</li></ul>"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {"id":"tier-esports","nameFa":"بازی‌های سبک و رقابتی","descFa":"والورانت، لیگ آوف لجندز، دوتا ۲","keywords":["بازی سبک","رقابتی","esports"],
+   "gpuRefFps":{"1080p":420,"1440p":300},"cpuRefFps":{"1080p":280,"1440p":280},
+   "vramNeedGb":{"1080p":4,"1440p":6},"maxRecPerf":30,"source":"ESTIMATE 2026-11-24, not a measurement: these games are CPU-bound (howmanyfps.com cpuWeight: LoL 92, Dota 2 68, Valorant 46; an i5-12400 reaches 628 FPS in Valorant with a strong GPU, ComputerBase). gpuRefFps was raised from 155/112 so that the reference card is CPU-limited instead of capping every system at 155 FPS; cpuRefFps is still the original PLACEHOLDER","verified":false},
+  {"id":"tier-online","nameFa":"شوترهای آنلاین","descFa":"فورتنایت، پابجی، اپکس، روکت لیگ","keywords":["شوتر"],
+   "gpuRefFps":{"1080p":140,"1440p":100},"cpuRefFps":{"1080p":200,"1440p":200},
+   "vramNeedGb":{"1080p":6,"1440p":8},"maxRecPerf":50,"verified":false},
+  {"id":"tier-aaa","nameFa":"بازی‌های داستانی پرطرفدار","descFa":"الدن رینگ، رد دد ریدمپشن ۲","keywords":["aaa"],
+   "gpuRefFps":{"1080p":110,"1440p":78},"cpuRefFps":{"1080p":150,"1440p":150},
+   "vramNeedGb":{"1080p":8,"1440p":10},"maxRecPerf":75,"verified":false},
+  {"id":"tier-aaa-heavy","nameFa":"بازی‌های جدید و سنگین","descFa":"Black Myth: Wukong، سایبرپانک","keywords":["سنگین"],
+   "gpuRefFps":{"1080p":80,"1440p":55},"cpuRefFps":{"1080p":120,"1440p":120},
+   "vramNeedGb":{"1080p":10,"1440p":12},"maxRecPerf":null,"verified":false}
+]

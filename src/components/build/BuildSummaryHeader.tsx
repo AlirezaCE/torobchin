@@ -1,0 +1,55 @@
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import { fa } from "@/lib/fa";
+import { toFaDigits } from "@/lib/format";
+import type { BuildRequest, RecCard } from "@/lib/view-types";
+
+/** «سیستم ۳۰۰ میلیونی برای کانتر استرایک ۲ و وارزون» — the page's h1. */
+export function buildSummaryTitle(input: BuildRequest, names: Record<string, string>): string {
+  const m = Math.round(input.budgetToman / 1_000_000);
+  const budget = m === 1000 ? fa.build.summaryBudgetBillion : fa.build.summaryBudget(toFaDigits(m));
+  if (input.usage === "daily") return fa.build.summaryTitle(budget, fa.build.usageDaily);
+  const items = [...input.games, ...(input.apps ?? [])].map((id) => names[id] ?? id);
+  if (items.length === 0) return fa.build.summaryTitle(budget, fa.build.summaryGaming);
+  return fa.build.summaryTitle(budget, fa.build.summaryJoin(items));
+}
+
+/** Results-page header: h1 with the request in words, the remaining choices
+ *  as chips, and «ویرایش» back to the home form. Game/app names come from the
+ *  cards; `names` (e.g. from /api/meta) covers the no-result case. */
+export default function BuildSummaryHeader({
+  input,
+  cards,
+  names = {},
+  editHref,
+}: {
+  input: BuildRequest;
+  cards: RecCard[];
+  names?: Record<string, string>;
+  editHref: string;
+}) {
+  const known: Record<string, string> = { ...names };
+  for (const c of cards) {
+    for (const g of c.perGame ?? []) known[g.gameId] = g.nameFa;
+    for (const a of c.perApp ?? []) known[a.appId] = a.nameFa;
+  }
+  const hasGames = input.games.length > 0 && input.usage !== "daily";
+  const ram = input.ramGb ?? (input.ram32 ? 32 : 16);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="text-lg md:text-xl font-bold text-ink leading-8">{buildSummaryTitle(input, known)}</h1>
+        <div className="shrink-0">
+          <Button variant="neutral" href={editHref}>
+            {fa.build.edit}
+          </Button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {hasGames && <Badge>{input.resolution === "1080p" ? fa.home.res1080 : fa.home.res1440}</Badge>}
+        {hasGames && input.targetFps !== null && <Badge>{fa.home.targetChip(toFaDigits(input.targetFps))}</Badge>}
+        <Badge>{fa.home.ramGb(toFaDigits(ram))}</Badge>
+      </div>
+    </div>
+  );
+}

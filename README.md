@@ -1,36 +1,140 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ترب‌چین
 
-## Getting Started
+«بهترین سیستم برای بازی‌هات، با قیمت امروز فروشگاه‌های ایران»
 
-First, run the development server:
+## ۱. ترب‌چین چیست؟
+
+ترب‌چین «تربِ اسمبل کامپیوتر» است. کاربر می‌گوید چه بازی‌هایی بازی می‌کند، مانیتورش چه کیفیتی دارد و چقدر بودجه دارد؛ ترب‌چین قیمت امروز قطعات را از فروشگاه‌های اینترنتی ایران جمع می‌کند، سازگاری قطعات را بررسی می‌کند، فریم داخل بازی را تخمین می‌زند و سیستمی را پیشنهاد می‌دهد که **بیشترین فریم را به ازای هر میلیون تومان** می‌دهد — با توضیحی ساده و شفاف برای هر پیشنهاد.
+
+## ۲. دموی آنلاین و ویدیو
+
+- دموی آنلاین: `PLACEHOLDER — لینک دمو را اینجا بگذارید`
+- ویدیوی معرفی: `PLACEHOLDER — لینک ویدیو را اینجا بگذارید`
+
+## ۳. چطور کار می‌کند؟ (۵ مرحله)
+
+1. **جمع‌آوری قیمت** — صفحات محصول فروشگاه‌ها با رعایت robots.txt و فاصله زمانی مؤدبانه خوانده می‌شود (`python backend/manage.py crawl`).
+2. **تطبیق محصول** — تشخیص اینکه عنوان‌های مختلف فروشگاه‌ها یک کالای واحد هستند؛ اول با قواعد، بعد با هوش مصنوعی و در آخر با بازبینی انسانی در `/admin`.
+3. **بررسی سازگاری** — سوکت پردازنده و مادربرد، نوع رم، توان پاور و جا شدن کارت گرافیک و خنک‌کننده در کیس.
+4. **تخمین فریم** — فریم هر بازی برابر کمینه‌ی سقف گرافیک و سقف پردازنده است: `fps = min(gpuFps, cpuFps)` (با جریمه ۲۰٪ در صورت کمبود حافظه گرافیک).
+5. **انتخاب و توضیح** — بین ترکیب‌های سازگار، سه گزینه «به‌صرفه‌ترین / بیشترین فریم / با کمی بیشتر» و در صورت تعیین هدف فریم، «ارزان‌ترین برای هدف» انتخاب و با قالب‌های قطعی (و در صورت تنظیم کلید، هوش مصنوعی با گارد عددی) توضیح داده می‌شود.
+
+## ۴. تصمیم‌ها و چیزهایی که کنار گذاشتم
+
+- فقط سیستم گیمینگ رومیزی و فقط قطعات نو.
+- فقط ۵ بازی (CS2، وارزون، اف‌سی، GTA V، سایبرپانک) و دو کیفیت (1080p و 1440p).
+- مدل فریم عمداً ساده و قابل توضیح است تا خطایش قابل اندازه‌گیری باشد.
+- همه اعداد را موتور محاسبه تولید می‌کند؛ هوش مصنوعی فقط درخواست را می‌فهمد و توضیح می‌نویسد و متنی با عدد ساختگی رد می‌شود.
+- تطبیق محصول: اول قواعد، بعد هوش مصنوعی، آخر بازبینی انسانی.
+- قطعات جانبی (مادربرد، رم، پاور، SSD) بر اساس ویژگی‌های سازگاری گروه‌بندی می‌شوند، نه مدل دقیق.
+- چیزی فروخته نمی‌شود؛ دکمه خرید به سایت فروشگاه لینک می‌دهد.
+- هیچ داده شخصی جمع نمی‌شود؛ فقط تم لایت؛ بدون حساب کاربری، پرداخت یا سبد خرید.
+- ترب کراول نمی‌شود و از ابزار ضد ربات استفاده نمی‌شود.
+
+## ۵. دقت
+
+- دقت تطبیق محصول: **۱۰۰٪ روی ۱۲ عنوان برچسب‌خورده** (قواعد؛ تاریخ آخرین اجرا در `backend/data/eval-results.json`).
+- خطای تخمین فریم: **هنوز اندازه‌گیری نشده** — بعد از جایگزینی اعداد PLACEHOLDER در `backend/data/games.json` و افزودن بنچمارک‌های واقعی به `backend/data/fps-validation.json`، `python backend/manage.py eval_fps` را اجرا کنید.
+
+## ۶. اجرای محلی
+
+دو بخش دارد: فرانت‌اند Next.js (این پوشه) و بک‌اند Django در `backend/` (پایتون ۳.۱۴ + پستگرس).
 
 ```bash
+# ۱) دیتابیس (پستگرس در داکر؛ پورت ۵۴۳۲ معمولاً اشغال است)
+docker run -d --name frameyab-pg -e POSTGRES_USER=frameyab -e POSTGRES_PASSWORD=frameyab -e POSTGRES_DB=frameyab -p 5433:5432 postgres:17-alpine
+
+# ۲) بک‌اند
+py -3.14 -m venv backend/.venv
+backend/.venv/Scripts/pip install -r backend/requirements-dev.txt   # ویندوز؛ در لینوکس: bin/pip (ایمیج داکر فقط requirements.txt)
+cp backend/.env.example backend/.env
+backend/.venv/Scripts/python backend/manage.py migrate
+backend/.venv/Scripts/python backend/manage.py seed
+backend/.venv/Scripts/python backend/manage.py seed_sample_offers
+backend/.venv/Scripts/python backend/manage.py runserver 127.0.0.1:8000
+
+# ۳) فرانت‌اند
+npm install
+cp .env.example .env
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+سپس `http://localhost:3000` را باز کنید. تست بک‌اند: `backend/.venv/Scripts/python -m pytest backend/tests` (از داخل `backend/`). تست فرانت‌اند: `npm run test`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## ۷. جمع‌آوری قیمت واقعی
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### قیمت از ترب
 
-## Learn More
+`python backend/manage.py torob_prices` — برای هر کالای کاتالوگ (GPUها، CPUها جدا برای باکس/تری، و tierهای قطعات جانبی)، API جست‌وجوی عمومی ترب را می‌پرسد، عنوان هر نتیجه را با همان تطبیق‌دهنده پیشنهادها اعتبارسنجی می‌کند و **ارزان‌ترین آگهی معتبرِ نوئی را که لیستینگِ دیگری آن را تأیید کند** به‌عنوان مبنای قیمت آن کالا در فروشگاه واقعی «ترب» ذخیره می‌کند. پیشنهادهای نمونه در دسته‌های پردازش‌شده حذف می‌شوند تا ترب تنها منبع قیمت باشد (`--keep-sample`، `--dry-run`، `--delay-ms`، `--size`، `--categories gpu,cpu,…`).
 
-To learn more about Next.js, take a look at the following resources:
+اعتبارسنجی سخت‌گیرانه است: کارکرده/استوک/اپن‌باک/«کیس باز»، ریگ خارجی (eGPU)، اجاره «سرور»، لوازم یدکی (مثل «پنل شیشه‌ای» کیس)، لپ‌تاپ و باندل رد می‌شوند؛ مدل باید دقیقاً همان چیپ/CPU باشد («RX 9070» برای جست‌وجوی «RX 9070 XT» رد می‌شود)؛ tierهای قطعات باید مشخصاتشان دقیقاً بخواند (پاور ۶۵۰ وات گلد هرگز قیمتِ tier برنز را نمی‌گذارد؛ ظرفیت SSD با ۷٪ تلورانس پذیرفته می‌شود)؛ و قیمت باید در نوار معقول نسبت به MSRP باشد (۱۰۰ تا ۲۵۰۰ هزار تومان به ازای هر دلار MSRP، برای همه‌ی دسته‌ها) تا قیمت‌های طعمه/غلط حذف شوند. کالایی که ترب آگهی معتبر ندارد قیمت نمی‌گیرد و از فهرست می‌افتد (قیمت قبلی تا ۷۲ ساعت معتبر می‌ماند)؛ لیستینگی که هنوز در نتایج جست‌وجو هست ولی دیگر قبول نمی‌شود از پایگاه داده حذف می‌شود.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+چرا «تأییدشده»: ترب کم‌ترین قیمتِ اعلام‌شده را نشان می‌دهد و چند لیستینگ کهنه یا طعمه هست (یک RTX 5070 Ti با ۱۷۳ میلیون، SSD یک ترابایت با ۲٫۹ میلیون). قیمت پایه = ارزان‌ترین لیستینگی که لیستینگ متمایز دیگری تا ۵۰٪ بالاترش داشته باشد؛ اگر کمتر از ۳ لیستینگ معتبر برگردد جست‌وجو تکرار می‌شود (ترب نتایج را بین درخواست‌ها بُر می‌زند). خنک‌کننده‌ها از روی عنوان طبقه‌بندی می‌شوند (فن استوک و خنک‌کننده‌ی مایع هرگز قیمتِ tier تاور را نمی‌گذارند)، و تیر رم وقتی ارزان‌تر باشد به‌صورت جفتِ نصف‌ظرفیت قیمت می‌خورد («۲ عدد: …»).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+> **حداقل هر ۳ روز اجرا کنید** — کاتالوگ عروضی را که ۷۲ ساعت دیده نشده‌اند حذف می‌کند و بدون تازه‌سازی، همه‌ی بیلدها «نتیجه‌ای نیست» می‌شوند: `python backend/manage.py torob_prices --delay-ms 8000 --retries 2 --retry-wait-min 25`. ترب بارهای پیاپی را با HTTP 490 محدود می‌کند و سهمیه به درخواست‌های اخیر همین IP بستگی دارد، نه فقط به فاصله‌ی بین درخواست‌ها؛ `--retries` جستجوهای ردشده را بعد از یک استراحت تکرار می‌کند. در ویندوز `backend/scripts/refresh_prices.ps1` همین کار را با لاگ (`%LOCALAPPDATA%\Torobchin\torob-prices.log`) انجام می‌دهد و می‌توان آن را روزانه در Task Scheduler گذاشت. کراولر `crawl` به‌عمد torob.com را کراول نمی‌کند (تجمیع‌کننده است، نه فروشگاه) — این دستور مستقیم API عمومی آن را با تأخیر مؤدبانه می‌خواند.
 
-## Deploy on Vercel
+> اسکریپت بعد از اجرای موفق، تاریخچه‌ی قیمت را کوچک می‌کند (`manage.py prune_snapshots`: قدیمی‌تر از ۳۰ روز → یک ردیف در روز برای هر کالا، قدیمی‌تر از ۳۶۵ روز → حذف) و در پایان هر اجرا `manage.py price_age --max-hours 48` را اجرا می‌کند: اگر تازه‌ترین قیمت واقعی بیش از ۴۸ ساعت عمر داشته باشد، خطی با `STALE PRICES` در لاگ می‌نویسد. همین وضعیت در `GET /api/health` (فیلد `stale`) هم دیده می‌شود. تاریخچه‌ی قیمت هر کالا با عوض‌شدن یا حذف آگهی ترب از بین نمی‌رود.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### کراول فروشگاه‌ها (قدیمی / اختیاری)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+قیمت‌ها از `torob_prices` می‌آیند و هیچ زمان‌بندی‌ای کراولر را اجرا نمی‌کند؛ هیچ فروشگاهی در `shops.json` فعال نیست. کراولر فقط برای بازبینی «پیشنهادهای تطبیق‌نیافته» در `/admin` نگه داشته شده است.
+
+1. در `backend/data/shops.json` فروشگاه‌های واقعی را پیکربندی کنید (`enabled: true`، آدرس سایت نقشه یا لیست محصولات، و سلکتورهای CSS).
+2. `python backend/manage.py crawl` — صفحه‌ها با تأخیر مشخص و رعایت robots.txt خوانده می‌شود. `python backend/manage.py crawl --shop shop-1 --limit 20` برای تست یک فروشگاه.
+3. `python backend/manage.py match` — پیشنهادها به کالاها تطبیق داده می‌شوند.
+4. (اختیاری) `python backend/manage.py seed_sample_offers --only-generic` — برای قطعات جانبی که فروشگاه‌ها هنوز کراول نشده‌اند، قیمت تخمینی می‌سازد.
+5. موارد تطبیق‌نیافته را در `/admin` بازبینی کنید (فرم ورود؛ رمز همان `ADMIN_TOKEN` در `.env` است).
+
+> نکته بهره‌برداری: اگر کراولر را فعال کردید، بسیاری از فروشگاه‌های ایرانی IPهای خارج از ایران را مسدود می‌کنند؛ آن را از سروری داخل ایران و دستی اجرا کنید (`python backend/manage.py crawl && python backend/manage.py match`، یا در حالت داکری: `docker compose exec api sh -c "python manage.py crawl && python manage.py match"`).
+
+> امنیت بک‌اند (جزئیات در `backend/README.md`): با `DJANGO_DEBUG=0` مقدار `DJANGO_SECRET_KEY` باید یک رشته‌ی تصادفی طولانی باشد (مقدار پیش‌فرض/خالی = سرور بالا نمی‌آید). کوکی `fy_admin` فقط نشست امضاشده (HMAC با `ADMIN_TOKEN`) را نگه می‌دارد و تلاش‌های ناموفق ورود به ازای هر IP محدود می‌شوند. `/api/build` و `/api/upgrade` هر کدام ۴۰ درخواست در دقیقه برای هر IP (`BUILD_RATE_LIMIT_PER_MINUTE`)؛ IP کاربر فقط از طریق پراکسی‌های `TRUSTED_PROXY_CIDRS` از `X-Forwarded-For` خوانده می‌شود.
+
+## ۸. جایگزینی داده‌های نمونه
+
+همه شاخص‌های عملکرد و فریم‌های مرجع فعلاً **PLACEHOLDER** هستند:
+
+- `backend/data/gpu-chips.json` و `backend/data/cpus.json` — شاخص‌ها را با بنچمارک واقعی جایگزین کنید (`verified: true`).
+- `backend/data/games.json` — فریم‌های مرجع RTX 4060 و Core i5-12400F در هر بازی/کیفیت.
+- `backend/data/fps-validation.json` — ردیف‌های بنچمارک واقعی اضافه کنید و `python backend/manage.py eval_fps` را اجرا کنید.
+- `python backend/manage.py eval_matching` دقت تطبیق را می‌سنجد و در `backend/data/eval-results.json` ذخیره می‌کند.
+
+## ۹. استفاده از هوش مصنوعی در ساخت این پروژه
+
+`PLACEHOLDER — توضیح دهید هوش مصنوعی در کدام بخش‌های ساخت این پروژه استفاده شد.`
+
+## ۱۰. استقلال از ترب
+
+ترب‌چین یک پروژه مستقل است که برای چالش «AI Product Engineer» ترب ساخته شده و هیچ وابستگی رسمی به ترب ندارد. قیمت‌ها از سایت فروشگاه‌ها جمع‌آوری می‌شوند و ممکن است تغییر کرده باشند؛ قبل از خرید در سایت فروشگاه بررسی کنید.
+
+---
+
+### اسکریپت‌ها
+
+فرانت‌اند (این پوشه):
+
+| دستور | کار |
+|---|---|
+| `npm run dev` / `build` / `start` | اجرای توسعه / ساخت / اجرای پروداکشن |
+| `npm run lint` / `test` | لینت / تست‌های vitest |
+
+بک‌اند (`python backend/manage.py …`؛ `python` یعنی Python محیط مجازی پروژه — ویندوز بدون فعال‌سازی: `backend/.venv/Scripts/python.exe backend/manage.py …`؛ Python سراسری `py -3.14` وابستگی‌ها را ندارد. داخل داکر: `docker compose exec api python manage.py …`):
+
+| دستور | کار |
+|---|---|
+| `migrate` / `seed` / `seed_sample_offers [--only-generic]` | مهاجرت دیتابیس / داده پایه / قیمت نمونه یا تخمینی |
+| `torob_prices [--dry-run] [--keep-sample] [--categories …]` | مبنای قیمت همه کالاها از ارزان‌ترین آگهی معتبر ترب |
+| `crawl [--shop id] [--limit n]` / `match [--all]` | جمع‌آوری قیمت / تطبیق محصول |
+| `eval_matching [--llm]` / `eval_fps` | اندازه‌گیری دقت تطبیق / خطای فریم |
+| `runserver 127.0.0.1:8000` | سرور توسعه Django |
+
+ساختار: فرانت‌اند Next.js 15 (این پوشه) + بک‌اند Django 6 + Pydantic در `backend/` + پستگرس. `/api/*` فرانت‌اند با rewrite به بک‌اند می‌رود (متغیر `API_ORIGIN`).
+
+### استقرار (Docker Compose)
+
+```bash
+docker compose up --build -d
+docker compose exec api python manage.py seed            # اولین بار
+docker compose exec api python manage.py seed_sample_offers
+```
+
+سه سرویس بالا می‌آید: `db` (پستگرس، volume دائمی)، `api` (Django + gunicorn؛ مهاجرت را خودش اجرا می‌کند)، `web` (Next.js standalone، پورت ۳۰۰۰). روی یک PaaS ایرانی (مثل لیارا یا ابر آروان) مستقر کنید تا داوران بدون VPN بتوانند باز کنند.

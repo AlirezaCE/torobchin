@@ -1,0 +1,373 @@
+[
+  {
+    "appId": "design",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 100.0,
+    "note": "reference system — 100 by definition"
+  },
+  {
+    "appId": "video-edit",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 100.0,
+    "note": "reference system — 100 by definition"
+  },
+  {
+    "appId": "motion",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 100.0,
+    "note": "reference system — 100 by definition"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 100.0,
+    "note": "reference system — 100 by definition"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 100.0,
+    "note": "reference system — 100 by definition"
+  },
+  {
+    "appId": "realtime-arch",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 100.0,
+    "note": "reference system — 100 by definition"
+  },
+  {
+    "appId": "cad",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 100.0,
+    "note": "reference system — 100 by definition"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-3050-8g",
+    "cpuId": "i5-12400f",
+    "measuredScore": 43.1,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-3060-12g",
+    "cpuId": "i5-12400f",
+    "measuredScore": 69.0,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-4060-ti-8g",
+    "cpuId": "i5-12400f",
+    "measuredScore": 121.8,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-5060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 119.3,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 7 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-5060-ti-16g",
+    "cpuId": "i5-12400f",
+    "measuredScore": 139.0,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-4070-super",
+    "cpuId": "i5-12400f",
+    "measuredScore": 198.2,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-5070",
+    "cpuId": "i5-12400f",
+    "measuredScore": 196.9,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-5070-ti",
+    "cpuId": "i5-12400f",
+    "measuredScore": 246.0,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-5080",
+    "cpuId": "i5-12400f",
+    "measuredScore": 295.6,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "gtx-1050-ti",
+    "cpuId": "i5-12400f",
+    "measuredScore": 6.5,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 6 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "gtx-1650",
+    "cpuId": "i5-12400f",
+    "measuredScore": 13.4,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "gtx-1660-super",
+    "cpuId": "i5-12400f",
+    "measuredScore": 23.6,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 7 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-2060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 49.2,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 7 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-3060-ti",
+    "cpuId": "i5-12400f",
+    "measuredScore": 87.7,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rtx-3070",
+    "cpuId": "i5-12400f",
+    "measuredScore": 101.4,
+    "note": "Blender Open Data: Cycles OPTIX median vs RTX 4060 OptiX, 8 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rx-6600",
+    "cpuId": "i5-12400f",
+    "measuredScore": 31.0,
+    "note": "Blender Open Data: Cycles HIP median vs RTX 4060 OptiX, 7 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rx-7600",
+    "cpuId": "i5-12400f",
+    "measuredScore": 39.1,
+    "note": "Blender Open Data: Cycles HIP median vs RTX 4060 OptiX, 7 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rx-9060-xt-16g",
+    "cpuId": "i5-12400f",
+    "measuredScore": 53.2,
+    "note": "Blender Open Data: Cycles HIP median vs RTX 4060 OptiX, 6 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rx-7700-xt",
+    "cpuId": "i5-12400f",
+    "measuredScore": 70.8,
+    "note": "Blender Open Data: Cycles HIP median vs RTX 4060 OptiX, 7 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rx-9070",
+    "cpuId": "i5-12400f",
+    "measuredScore": 90.9,
+    "note": "Blender Open Data: Cycles HIP median vs RTX 4060 OptiX, 5 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rx-9070-xt",
+    "cpuId": "i5-12400f",
+    "measuredScore": 106.0,
+    "note": "Blender Open Data: Cycles HIP median vs RTX 4060 OptiX, 6 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-gpu",
+    "gpuChipId": "rx-6700-xt",
+    "cpuId": "i5-12400f",
+    "measuredScore": 50.5,
+    "note": "Blender Open Data: Cycles HIP median vs RTX 4060 OptiX, 7 Blender versions (score excludes scene sync)"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i3-12100f",
+    "measuredScore": 66.1,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=81"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-13400f",
+    "measuredScore": 124.9,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=198"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-14400f",
+    "measuredScore": 127.3,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 5 Blender versions, n=102"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-14400",
+    "measuredScore": 129.3,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 3 Blender versions, n=19"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-14600kf",
+    "measuredScore": 198.1,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=208"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i7-14700kf",
+    "measuredScore": 287.2,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=499"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-9400f",
+    "measuredScore": 49.3,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=124"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i7-8700",
+    "measuredScore": 66.5,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=132"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-10400f",
+    "measuredScore": 69.4,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=156"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "i5-11400f",
+    "measuredScore": 81.4,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=99"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r5-5600",
+    "measuredScore": 95.2,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=521"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r7-5700x",
+    "measuredScore": 123.0,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=866"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r5-7500f",
+    "measuredScore": 126.1,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=300"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r5-7600",
+    "measuredScore": 125.0,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=261"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r5-9600x",
+    "measuredScore": 147.1,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 4 Blender versions, n=247"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r9-9900x",
+    "measuredScore": 306.3,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 5 Blender versions, n=540"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r9-9950x",
+    "measuredScore": 408.6,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=1497"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r7-7800x3d",
+    "measuredScore": 170.3,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=1698"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r7-9800x3d",
+    "measuredScore": 216.7,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 5 Blender versions, n=1504"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r5-2600",
+    "measuredScore": 64.8,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=227"
+  },
+  {
+    "appId": "render-cpu",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r5-3600",
+    "measuredScore": 81.1,
+    "note": "Blender Open Data: Cycles CPU median vs i5-12400F, 6 Blender versions, n=648"
+  },
+  {
+    "appId": "video-edit",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r5-7600",
+    "measuredScore": 86.5,
+    "note": "Puget Bench, Premiere Pro 25.6-27.0 | PB for Pr 2.0-2.1: median of 3 public results with RTX 4060, divided by the fitted reference level"
+  },
+  {
+    "appId": "motion",
+    "gpuChipId": "rtx-4060",
+    "cpuId": "r9-9950x",
+    "measuredScore": 140.5,
+    "note": "Puget Bench, After Effects 25.3-26.0 | PB for AE 1.0-1.1: median of 8 public results with RTX 4060, divided by the fitted reference level"
+  },
+  {
+    "appId": "motion",
+    "gpuChipId": "rtx-5060",
+    "cpuId": "i5-12400f",
+    "measuredScore": 94.6,
+    "note": "Puget Bench, After Effects 25.3-26.0 | PB for AE 1.0-1.1: median of 3 public results with i5-12400F, divided by the fitted reference level"
+  }
+]

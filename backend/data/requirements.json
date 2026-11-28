@@ -1,0 +1,737 @@
+{
+ "cs2": {
+  "name": "Counter-Strike 2",
+  "source": "https://store.steampowered.com/app/730/ (Steam appdetails pc_requirements, appid 730)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "4 hardware CPU threads - Intel® Core™ i5 750 or higher",
+   "gpu": "Video card must be 1 GB or more and should be a DirectX 11-compatible with support for Shader Model 5.0",
+   "ramGb": 8,
+   "storageGb": 85
+  },
+  "rec": null
+ },
+ "warzone": {
+  "name": "Call of Duty: Warzone",
+  "source": "https://support.activision.com/warzone-2/articles/pc-system-requirements-for-warzone-2",
+  "fetchedAt": "2026-11-25",
+  "version": "Call of Duty: Warzone (current, Activision Support 'PC system requirements' article)",
+  "min": {
+   "cpu": "AMD Ryzen 5 1400 or Intel Core i5-6600",
+   "gpu": "AMD Radeon RX 470 or NVIDIA GeForce GTX 970 / 1060 or Intel Arc A580 (3 GB VRAM)",
+   "ramGb": 8,
+   "storageGb": 116
+  },
+  "rec": {
+   "cpu": "AMD Ryzen 5 1600X or Intel Core i7-6700K",
+   "gpu": "AMD Radeon RX 6600XT or NVIDIA GeForce RTX 3060 or Intel Arc B580 (8 GB VRAM)",
+   "ramGb": 12,
+   "storageGb": 116
+  },
+  "note": "Page also lists a third, higher tier (Ryzen 5 5600X / i7-10700K, RX 9070XT / RTX 4080 / 5070, 12 GB VRAM, 16 GB RAM, 116 GB SSD) - not used. Storage is 'SSD with 116 GB available space'. Only Intel/AMD CPUs with AVX supported."
+ },
+ "eafc": {
+  "name": "EA SPORTS FC 26",
+  "source": "https://www.ea.com/games/ea-sports-fc/fc-26/news/pitch-notes-fc26-pc-deep-dive",
+  "fetchedAt": "2026-11-25",
+  "version": "EA SPORTS FC 26",
+  "min": {
+   "cpu": "Intel Core i5-6600k or AMD Ryzen 5 1600",
+   "gpu": "NVIDIA GTX 1050 Ti or AMD RX 570 (4 GB VRAM)",
+   "ramGb": 8,
+   "storageGb": 100
+  },
+  "rec": {
+   "cpu": "Intel Core i7-6700 or AMD Ryzen 7 2700X",
+   "gpu": "NVIDIA GTX 1660 or AMD RX 5600 XT (6 GB VRAM)",
+   "ramGb": 12,
+   "storageGb": 100
+  },
+  "note": "Official EA 'Pitch Notes: FC 26 PC Deep Dive' article. Min = 720p 60 FPS Low preset; Rec = 1080p 60 FPS Medium preset."
+ },
+ "gta5": {
+  "name": "Grand Theft Auto V Enhanced",
+  "source": "https://store.steampowered.com/app/3240220/ (Steam appdetails pc_requirements, appid 3240220)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel® Core™ i7-4770 | AMD FX™-9590",
+   "gpu": "NVIDIA GeForce® GTX 1630 (4GB VRAM) | AMD Radeon™ RX 6400 (4GB VRAM)",
+   "ramGb": 8,
+   "storageGb": 105
+  },
+  "rec": {
+   "cpu": "Intel® Core™ i5-9600K | AMD Ryzen™ 5 3600",
+   "gpu": "NVIDIA GeForce® RTX 3060 (8GB VRAM) | AMD Radeon™ RX 6600XT (8GB VRAM)",
+   "ramGb": 16,
+   "storageGb": 105
+  }
+ },
+ "cyberpunk": {
+  "name": "Cyberpunk 2077",
+  "source": "https://store.steampowered.com/app/1091500/ (Steam appdetails pc_requirements, appid 1091500)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Core i7-6700 or Ryzen 5 1600",
+   "gpu": "GeForce GTX 1060 6GB or Radeon RX 580 8GB or Arc A380",
+   "ramGb": 12,
+   "storageGb": 70
+  },
+  "rec": {
+   "cpu": "Core i7-12700 or Ryzen 7 7800X3D",
+   "gpu": "GeForce RTX 2060 SUPER or Radeon RX 5700 XT or Arc A770",
+   "ramGb": 16,
+   "storageGb": 70
+  }
+ },
+ "valorant": {
+  "name": "VALORANT",
+  "source": "https://support.riotgames.com/en-us/valorant/support-tools/minimum-recommended-pc-specs",
+  "fetchedAt": "2026-11-25",
+  "version": "VALORANT (current Riot Support article)",
+  "min": {
+   "cpu": "Intel i3-540 / AMD Athlon 200GE",
+   "gpu": "Intel HD 4000 / AMD Radeon R5 220",
+   "ramGb": 4,
+   "storageGb": null
+  },
+  "rec": {
+   "cpu": "Intel i3-4150 / AMD Ryzen 3 1200",
+   "gpu": "NVIDIA Geforce GT 730 / AMD Radeon R7 240",
+   "ramGb": 4,
+   "storageGb": null
+  },
+  "note": "Tiers: Min (30 FPS), Rec (60 FPS), High-end (144 FPS: Intel i5-9400F 2.90GHz / AMD Ryzen 5 2600X, NVIDIA GTX 1050 Ti / AMD Radeon R7 370 / Intel Arc A310). The RAM row has a single value '4GB' spanning all tiers, so rec RAM = 4 by interpretation. 1GB VRAM needed with discrete graphics. No storage figure on the page."
+ },
+ "lol": {
+  "name": "League of Legends",
+  "source": "https://support.riotgames.com/en-us/league-of-legends/performance/minimum-and-recommended-system-requirements-league-of-legends",
+  "fetchedAt": "2026-11-25",
+  "version": "League of Legends (current; DX11 feature level 11_0 required since patch 25.21)",
+  "min": {
+   "cpu": "Intel: Core i3-530 / AMD: FX-4100",
+   "gpu": "GeForce 400 Series / AMD: HD 6570 / Intel: HD 4600 (1GB VRAM)",
+   "ramGb": 2,
+   "storageGb": 16
+  },
+  "rec": {
+   "cpu": "Intel: Core i5-8250 / AMD: Ryzen 3 1200",
+   "gpu": "NVidia: GeForce 560 / AMD: Radeon HD 6950 / Intel: UHD 630 (2GB VRAM)",
+   "ramGb": 4,
+   "storageGb": 16
+  },
+  "note": "Storage: min '16GB HDD', rec '16GB SSD'. Windows table only."
+ },
+ "dota2": {
+  "name": "Dota 2",
+  "source": "https://store.steampowered.com/app/570/ (Steam appdetails pc_requirements, appid 570)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Dual core from Intel or AMD at 2.8 GHz",
+   "gpu": "NVIDIA GeForce 8600/9600GT, ATI/AMD Radeon HD2600/3600",
+   "ramGb": 4,
+   "storageGb": 60
+  },
+  "rec": null
+ },
+ "fortnite": {
+  "name": "Fortnite",
+  "source": "https://www.epicgames.com/help/fortnite-battle-royale-c-34254770/c-Trending_0/what-are-the-system-requirements-for-fortnite-on-pc-a16548002?lang=en-US",
+  "fetchedAt": "2026-11-25",
+  "version": "Fortnite (current Epic Player Support article)",
+  "min": {
+   "cpu": "Core i3-3225 3.3 GHz",
+   "gpu": "Intel HD 4000 on PC; AMD Radeon Vega 8",
+   "ramGb": 8,
+   "storageGb": null
+  },
+  "rec": {
+   "cpu": "Core i5-7300U 3.5 GHz, AMD Ryzen 3 3300U, or equivalent",
+   "gpu": "Nvidia GTX 960, AMD R9 280, or equivalent DX11 GPU (2 GB VRAM)",
+   "ramGb": 16,
+   "storageGb": null
+  },
+  "note": "fortnite.com/requirements returned a Cloudflare 403 challenge (local + WebFetch), so the Epic help-center article was used. Rec RAM is '16 GB RAM or higher'; rec drive 'NVMe Solid State Drive' (no size). Epic Quality preset tier: i7-8700 / Ryzen 7 3700x, RTX 3070 / RX 6700 XT (8 GB VRAM), 16 GB RAM."
+ },
+ "pubg": {
+  "name": "PUBG: BATTLEGROUNDS",
+  "source": "https://store.steampowered.com/app/578080/ (Steam appdetails pc_requirements, appid 578080)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel Core i5-4430 / AMD FX-6300",
+   "gpu": "NVIDIA GeForce GTX 960 2GB / AMD Radeon R7 370 2GB",
+   "ramGb": 8,
+   "storageGb": 40
+  },
+  "rec": {
+   "cpu": "Intel Core i5-6600K / AMD Ryzen 5 1600",
+   "gpu": "NVIDIA GeForce GTX 1060 3GB / AMD Radeon RX 580 4GB",
+   "ramGb": 16,
+   "storageGb": 50
+  }
+ },
+ "apex": {
+  "name": "Apex Legends™",
+  "source": "https://store.steampowered.com/app/1172470/ (Steam appdetails pc_requirements, appid 1172470)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "AMD FX 4350 or Equivalent, Intel Core i3 6300 or Equivalent",
+   "gpu": "AMD Radeon™ HD 7790 (2 GB), NVIDIA GeForce® GTX 950",
+   "ramGb": 6,
+   "storageGb": 75
+  },
+  "rec": {
+   "cpu": "Ryzen 5 CPU or Equivalent",
+   "gpu": "AMD Radeon™ R9 290, NVIDIA GeForce® GTX 970",
+   "ramGb": 8,
+   "storageGb": 75
+  }
+ },
+ "rocketleague": {
+  "name": "Rocket League®",
+  "source": "https://store.steampowered.com/app/252950/ (Steam appdetails pc_requirements, appid 252950)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "2.5 GHz Dual core",
+   "gpu": "NVIDIA GeForce 760, AMD Radeon R7 270X, or better",
+   "ramGb": 4,
+   "storageGb": 20
+  },
+  "rec": {
+   "cpu": "3.0+ GHz Quad core",
+   "gpu": "NVIDIA GeForce GTX 1060, AMD Radeon RX 470, or better",
+   "ramGb": 8,
+   "storageGb": 20
+  }
+ },
+ "eldenring": {
+  "name": "ELDEN RING",
+  "source": "https://store.steampowered.com/app/1245620/ (Steam appdetails pc_requirements, appid 1245620)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "INTEL CORE I5-8400 or AMD RYZEN 3 3300X",
+   "gpu": "NVIDIA GEFORCE GTX 1060 3 GB or AMD RADEON RX 580 4 GB",
+   "ramGb": 12,
+   "storageGb": 60
+  },
+  "rec": {
+   "cpu": "INTEL CORE I7-8700K or AMD RYZEN 5 3600X",
+   "gpu": "NVIDIA GEFORCE GTX 1070 8 GB or AMD RADEON RX VEGA 56 8 GB",
+   "ramGb": 16,
+   "storageGb": 60
+  }
+ },
+ "rdr2": {
+  "name": "Red Dead Redemption 2",
+  "source": "https://store.steampowered.com/app/1174180/ (Steam appdetails pc_requirements, appid 1174180)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel® Core™ i5-2500K / AMD FX-6300",
+   "gpu": "Nvidia GeForce GTX 770 2GB / AMD Radeon R9 280 3GB",
+   "ramGb": 8,
+   "storageGb": 150
+  },
+  "rec": {
+   "cpu": "Intel® Core™ i7-4770K / AMD Ryzen 5 1500X",
+   "gpu": "Nvidia GeForce GTX 1060 6GB / AMD Radeon RX 480 4GB",
+   "ramGb": 12,
+   "storageGb": 150
+  }
+ },
+ "blackmyth": {
+  "name": "Black Myth: Wukong",
+  "source": "https://store.steampowered.com/app/2358720/ (Steam appdetails pc_requirements, appid 2358720)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel Core i5-8400 / AMD Ryzen 5 1600",
+   "gpu": "NVIDIA GeForce GTX 1060 6GB / AMD Radeon RX 580 8GB",
+   "ramGb": 16,
+   "storageGb": 130
+  },
+  "rec": {
+   "cpu": "Intel Core i7-9700 / AMD Ryzen 5 5500",
+   "gpu": "NVIDIA GeForce RTX 2060 / AMD Radeon RX 5700 XT / INTEL Arc A750",
+   "ramGb": 16,
+   "storageGb": 130
+  }
+ },
+ "overwatch2": {
+  "name": "Overwatch®",
+  "source": "https://store.steampowered.com/app/2357570/ (Steam appdetails pc_requirements, appid 2357570)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel® Core™ i3 or AMD Phenom™ X3 8650",
+   "gpu": "NVIDIA® GeForce® GTX 600 series, AMD Radeon™ HD 7000 series",
+   "ramGb": 6,
+   "storageGb": 50
+  },
+  "rec": {
+   "cpu": "Intel® Core™ i7 or AMD Ryzen™ 5",
+   "gpu": "NVIDIA® GeForce® GTX 1060/ GeForce® GTX 1650 or AMD R9 380/AMD RX 6400 or Intel® Arc™ A770",
+   "ramGb": 8,
+   "storageGb": 50
+  }
+ },
+ "rust": {
+  "name": "Rust",
+  "source": "https://store.steampowered.com/app/252490/ (Steam appdetails pc_requirements, appid 252490)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "AMD Ryzen 5 1400 or Intel Core i5-6600",
+   "gpu": "AMD Radeon RX 470, NVIDIA GeForce GTX 1060, Intel® Arc™ A580",
+   "ramGb": 12,
+   "storageGb": 45
+  },
+  "rec": {
+   "cpu": "AMD Ryzen 7 3700X or Intel® Core i7-6700K",
+   "gpu": "AMD Radeon RX 6600XT, NVIDIA GeForce RTX 3060, Intel Arc B580",
+   "ramGb": 16,
+   "storageGb": 45
+  }
+ },
+ "ets2": {
+  "name": "Euro Truck Simulator 2",
+  "source": "https://store.steampowered.com/app/227300/ (Steam appdetails pc_requirements, appid 227300)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel Core i5-6400 or AMD Ryzen 3 1200 or similar",
+   "gpu": "NVIDIA GeForce GTX 660 or AMD Radeon RX 460 or Intel HD 630 (2GB VRAM)",
+   "ramGb": 8,
+   "storageGb": 25
+  },
+  "rec": {
+   "cpu": "Intel Core i5-9600 or AMD Ryzen 5 3600 or similar",
+   "gpu": "NVIDIA GeForce GTX 1660 or AMD Radeon RX 590 (2GB VRAM)",
+   "ramGb": 12,
+   "storageGb": 25
+  }
+ },
+ "hogwarts": {
+  "name": "Hogwarts Legacy",
+  "source": "https://store.steampowered.com/app/990080/ (Steam appdetails pc_requirements, appid 990080)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel Core i5-6600 (3.3Ghz) or AMD Ryzen 5 1400 (3.2Ghz)",
+   "gpu": "NVIDIA GeForce GTX 960 4GB or AMD Radeon RX 470 4GB",
+   "ramGb": 16,
+   "storageGb": 85
+  },
+  "rec": {
+   "cpu": "Intel Core i7-8700 (3.2Ghz) or AMD Ryzen 5 3600 (3.6 Ghz)",
+   "gpu": "NVIDIA GeForce 1080 Ti or AMD Radeon RX 5700 XT or INTEL Arc A770",
+   "ramGb": 16,
+   "storageGb": 85
+  }
+ },
+ "bf2042": {
+  "name": "Battlefield™ 2042",
+  "source": "https://store.steampowered.com/app/1517290/ (Steam appdetails pc_requirements, appid 1517290)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "AMD Ryzen 5 1600, Core i5 6600K",
+   "gpu": "AMD Radeon RX 560,Nvidia GeForce GTX 1050 Ti",
+   "ramGb": 8,
+   "storageGb": 100
+  },
+  "rec": {
+   "cpu": "AMD Ryzen 7 2700X, Intel Core i7 4790",
+   "gpu": "AMD Radeon RX 6600 XT, Nvidia GeForce RTX 3060",
+   "ramGb": 16,
+   "storageGb": 100
+  }
+ },
+ "deltaforce": {
+  "name": "Delta Force",
+  "source": "https://store.steampowered.com/app/2507950/ (Steam appdetails pc_requirements, appid 2507950)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel Core i3-4150 / AMD FX-6300",
+   "gpu": "Nvidia Geforce GTX 660 / AMD HD 7870 / Intel Arc A380",
+   "ramGb": 8,
+   "storageGb": 88
+  },
+  "rec": {
+   "cpu": "Intel Core i5-6500 / AMD Ryzen 5 1500x",
+   "gpu": "Nvidia Geforce GTX 1060 5G / AMD RX5500 XT / Intel Arc A580",
+   "ramGb": 16,
+   "storageGb": 88
+  }
+ },
+ "naraka": {
+  "name": "NARAKA: BLADEPOINT",
+  "source": "https://store.steampowered.com/app/1203220/ (Steam appdetails pc_requirements, appid 1203220)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel i5 4th generation or AMD FX 6300 or equivalent",
+   "gpu": "NVIDIA GeForce GTX 750TI, Intel Arc A380, AMD HD 6950 or equivalent",
+   "ramGb": 8,
+   "storageGb": 90
+  },
+  "rec": {
+   "cpu": "Intel i7 7th generation or equivalent",
+   "gpu": "NVIDIA GeForce GTX 1060 6G, Intel Arc A750, AMD RX480 or equivalent",
+   "ramGb": 16,
+   "storageGb": 90
+  }
+ },
+ "sims4": {
+  "name": "The Sims™ 4",
+  "source": "https://store.steampowered.com/app/1222670/ (Steam appdetails pc_requirements, appid 1222670)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "3.3 GHz Intel Core i3-3220 (2 cores, 4 threads), AMD Ryzen 3 1200 3.1 GHz (4 cores) or better",
+   "gpu": "128 MB of Video RAM and support for Pixel Shader 3.0. Supported Video Cards: NVIDIA GeForce 6600 or better, ATI Radeon X1300 or better, Intel GMA X4500 or better",
+   "ramGb": 4,
+   "storageGb": 26
+  },
+  "rec": {
+   "cpu": "Intel core i5 (4 cores), AMD Ryzen 5 or better",
+   "gpu": "1 GB of Video RAM, NVIDIA GTX 650, AMD Radeon HD 7750, or better",
+   "ramGb": 8,
+   "storageGb": 51
+  }
+ },
+ "destiny2": {
+  "name": "Destiny 2",
+  "source": "https://store.steampowered.com/app/1085660/ (Steam appdetails pc_requirements, appid 1085660)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel® Core™ i3 3250 3.5 GHz or Intel Pentium G4560 3.5 GHz / AMD FX-4350 4.2 GHz",
+   "gpu": "NVIDIA® GeForce® GTX 660 2GB or GTX 1050 2GB / AMD Radeon HD 7850 2GB",
+   "ramGb": 6,
+   "storageGb": 105
+  },
+  "rec": {
+   "cpu": "Processor Intel® Core™ i5 2400 3.4 GHz or i5 7400 3.5 GHz / AMD Ryzen R5 1600X 3.6 GHz",
+   "gpu": "NVIDIA® GeForce® GTX 970 4GB or GTX 1060 6GB / AMD R9 390 8GB Memory 8 GB RAM",
+   "ramGb": 8,
+   "storageGb": 105
+  }
+ },
+ "fs22": {
+  "name": "Farming Simulator 22",
+  "source": "https://store.steampowered.com/app/1248130/ (Steam appdetails pc_requirements, appid 1248130)",
+  "fetchedAt": "2026-11-25",
+  "min": {
+   "cpu": "Intel Core i5-3330 or AMD FX-8320 or better",
+   "gpu": "GeForce GTX 660 or AMD Radeon R7 265 or better (min 2GB VRAM)",
+   "ramGb": 8,
+   "storageGb": 35
+  },
+  "rec": {
+   "cpu": "Intel Core i5-5675C or AMD Ryzen 5 1600 or better",
+   "gpu": "GeForce GTX 1060 or Radeon RX 570 or better (min 6GB VRAM)",
+   "ramGb": 8,
+   "storageGb": 35
+  }
+ },
+ "tier-esports": {
+  "name": "بازی‌های سبک و رقابتی",
+  "source": "highest need among member games: valorant, lol, dota2, ets2, sims4",
+  "fetchedAt": "2026-11-25",
+  "members": [
+   "valorant",
+   "lol",
+   "dota2",
+   "ets2",
+   "sims4"
+  ],
+  "min": {
+   "cpu": "Intel Core i5-6400 or AMD Ryzen 3 1200 or similar",
+   "gpu": "NVIDIA GeForce GTX 660 or AMD Radeon RX 460 or Intel HD 630 (2GB VRAM)",
+   "ramGb": 8,
+   "storageGb": 60,
+   "cpuGpuFrom": "ets2"
+  },
+  "rec": {
+   "cpu": "Intel Core i5-9600 or AMD Ryzen 5 3600 or similar",
+   "gpu": "NVIDIA GeForce GTX 1660 or AMD Radeon RX 590 (2GB VRAM)",
+   "ramGb": 12,
+   "storageGb": 60,
+   "cpuGpuFrom": "ets2"
+  }
+ },
+ "tier-online": {
+  "name": "شوترهای آنلاین",
+  "source": "highest need among member games: fortnite, pubg, apex, rocketleague, overwatch2, fs22",
+  "fetchedAt": "2026-11-25",
+  "members": [
+   "fortnite",
+   "pubg",
+   "apex",
+   "rocketleague",
+   "overwatch2",
+   "fs22"
+  ],
+  "min": {
+   "cpu": "Intel Core i5-4430 / AMD FX-6300",
+   "gpu": "NVIDIA GeForce GTX 960 2GB / AMD Radeon R7 370 2GB",
+   "ramGb": 8,
+   "storageGb": 75,
+   "cpuGpuFrom": "pubg"
+  },
+  "rec": {
+   "cpu": "Intel Core i5-6600K / AMD Ryzen 5 1600",
+   "gpu": "NVIDIA GeForce GTX 1060 3GB / AMD Radeon RX 580 4GB",
+   "ramGb": 16,
+   "storageGb": 75,
+   "cpuGpuFrom": "pubg"
+  }
+ },
+ "tier-aaa": {
+  "name": "بازی‌های داستانی پرطرفدار",
+  "source": "highest need among member games: eldenring, rdr2, deltaforce, naraka, destiny2",
+  "fetchedAt": "2026-11-25",
+  "members": [
+   "eldenring",
+   "rdr2",
+   "deltaforce",
+   "naraka",
+   "destiny2"
+  ],
+  "min": {
+   "cpu": "INTEL CORE I5-8400 or AMD RYZEN 3 3300X",
+   "gpu": "NVIDIA GEFORCE GTX 1060 3 GB or AMD RADEON RX 580 4 GB",
+   "ramGb": 12,
+   "storageGb": 150,
+   "cpuGpuFrom": "eldenring"
+  },
+  "rec": {
+   "cpu": "Intel i7 7th generation or equivalent",
+   "gpu": "NVIDIA GeForce GTX 1060 6G, Intel Arc A750, AMD RX480 or equivalent",
+   "ramGb": 16,
+   "storageGb": 150,
+   "cpuGpuFrom": "naraka"
+  }
+ },
+ "tier-aaa-heavy": {
+  "name": "بازی‌های جدید و سنگین",
+  "source": "highest need among member games: blackmyth, rust, hogwarts, bf2042",
+  "fetchedAt": "2026-11-25",
+  "members": [
+   "blackmyth",
+   "rust",
+   "hogwarts",
+   "bf2042"
+  ],
+  "min": {
+   "cpu": "Intel Core i5-8400 / AMD Ryzen 5 1600",
+   "gpu": "NVIDIA GeForce GTX 1060 6GB / AMD Radeon RX 580 8GB",
+   "ramGb": 16,
+   "storageGb": 130,
+   "cpuGpuFrom": "blackmyth"
+  },
+  "rec": {
+   "cpu": "Intel Core i7-9700 / AMD Ryzen 5 5500",
+   "gpu": "NVIDIA GeForce RTX 2060 / AMD Radeon RX 5700 XT / INTEL Arc A750",
+   "ramGb": 16,
+   "storageGb": 130,
+   "cpuGpuFrom": "blackmyth"
+  }
+ },
+ "design": {
+  "name": "Adobe Photoshop",
+  "source": "Photoshop: https://helpx.adobe.com/photoshop/system-requirements.html",
+  "fetchedAt": "2026-11-25",
+  "products": [
+   "Photoshop"
+  ],
+  "readVia": {
+   "Photoshop": "Common Crawl CC-MAIN-2026-47 WARC capture of https://helpx.adobe.com/photoshop/desktop/get-started/technical-requirements-installation/adobe-photoshop-on-desktop-technical-requirements.html (WARC-Record-ID urn:uuid:01a1b783-496c-779d-a27d-fd021bc96861; lookup: https://index.commoncrawl.org/CC-MAIN-2026-47-index?url=https://helpx.adobe.com/photoshop/desktop/get-started/technical-requirements-installation/adobe-photoshop-on-desktop-technical-requirements.html&output=json)"
+  },
+  "snapshotDate": {
+   "Photoshop": "2026-11-07"
+  },
+  "note": "Photoshop: YES, the page has a Recommended tier. The original URL 301-redirects (seen in CC-MAIN-2026-47 and -39) to the 'Adobe Photoshop on desktop technical requirements' page; that page was read. Table 'Windows on Intel / AMD', columns Minimum / Recommended mapped to min / rec. Processor, OS, AVX and SSE rows are single cells spanning both columns, so rec.cpu = min.cpu (no stronger CPU is recommended). RAM: '8 GB' / '16 GB or more'. Separate 'Video RAM' row: '1.5 GB' / '2 GB'. Hard disk space: '10 GB of available hard disk space' / '100 GB of available hard disk space' (+ 'Fast internal SSD for app installation', 'Separate internal drive for scratch disks'). OS (both): 'Win 11 v24H2, v23H2, Win 10 v22H2, v21H2 LTSC'. Monitor: '1280 x 800 at 100% scaling, or 1920 x 1080 at 150% scaling' / '1920 x 1080 display or higher'. The same page also keeps an older 'Technical requirements for version 26.x' section, not used here.",
+  "min": {
+   "cpu": "Multicore Intel® , AMD, or WinARM processor; Intel or AMD CPUs having AVX2 support; Intel or AMD platforms having SSE 4.2 or higher support",
+   "gpu": "GPU with DirectX 12 (feature level 12_0 or later); 1.5 GB of GPU memory; GPU newer than 7 years. Keep drivers updated with the latest from manufacturer's website. Adobe does not test with GPUs older than 7 years.",
+   "ramGb": 8,
+   "storageGb": 10,
+   "cpuGpuFrom": "Photoshop"
+  },
+  "rec": {
+   "cpu": "Multicore Intel® , AMD, or WinARM processor; Intel or AMD CPUs having AVX2 support; Intel or AMD platforms having SSE 4.2 or higher support",
+   "gpu": "GPU with DirectX 12 support (feature level 12_0 or later); 4 GB of GPU memory for 4k displays and greater",
+   "ramGb": 16,
+   "storageGb": 100,
+   "cpuGpuFrom": "Photoshop"
+  }
+ },
+ "video-edit": {
+  "name": "Premiere Pro / DaVinci Resolve",
+  "source": "Premiere Pro: https://helpx.adobe.com/premiere-pro/system-requirements.html + DaVinci Resolve: https://www.blackmagicdesign.com/support/content/readme/801a108506a54a908ffcd497f13b60de",
+  "fetchedAt": "2026-11-25",
+  "products": [
+   "Premiere Pro",
+   "DaVinci Resolve"
+  ],
+  "readVia": {
+   "Premiere Pro": "Common Crawl CC-MAIN-2026-39 WARC capture of https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-pro-technical-requirements.html (WARC-Record-ID urn:uuid:01a07a39-1ec9-7f59-8d81-74412c35e909; lookup: https://index.commoncrawl.org/CC-MAIN-2026-39-index?url=https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-pro-technical-requirements.html&output=json)"
+  },
+  "snapshotDate": {
+   "Premiere Pro": "2026-09-07"
+  },
+  "note": "Premiere Pro: The original URL 301-redirects (seen in CC-MAIN-2026-34) to helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-pro-technical-requirements.html; Adobe now calls the product 'Adobe Premiere'. Windows table, columns 'Minimum specification' / 'Recommended specification' mapped to min / rec. Page: 'The minimum specifications are for editing HD video. The recommended specifications are for editing video in HD, 4K, or higher resolutions.' Min Memory: '8 GB RAM' (Windows on Arm: 16 GB). Recommended Memory: '16 GB RAM for HD media' and '32 GB or more for 4K and higher' — rec.ramGb uses 32 (4K tier); 16 is the HD-only figure. Min Storage: '8 GB of available hard disk space, plus additional free space during installation. Note that it cannot be installed on removable flash storage.'; Recommended Storage gives no number ('Fast internal SSD for app installation and cache') so rec.storageGb is null. OS: Windows 11 v24H2. Windows-on-Arm lines omitted from cpu/gpu text. | DaVinci Resolve: Official 21.2 readme, 'Minimum system requirements for Windows': Windows 10 Creators Update; '16 GB of system memory or 32 GB when using Fusion'. No CPU or disk figure given; Blackmagic states only minimum. The Studio 21.1.2 readme (id 1dcfa6f38ebc4031a3a8561eea3aeee3) additionally lists 'At least 16 GB VRAM for advanced AI tools' and 'At least 32 GB RAM and 12 GB VRAM for background rendering'.",
+  "min": {
+   "cpu": null,
+   "gpu": "Integrated GPU or discrete GPU with at least 4 GB of VRAM; GPU which supports OpenCL 1.2 or CUDA 12.8",
+   "ramGb": 16,
+   "storageGb": 8,
+   "cpuGpuFrom": "DaVinci Resolve"
+  },
+  "rec": {
+   "cpu": "Intel® 11th Gen or newer CPU with Quick Sync – or AMD Ryzen™ 3000 Series / Threadripper 3000 series or newer CPU",
+   "gpu": "8 GB GPU memory",
+   "ramGb": 32,
+   "storageGb": null,
+   "cpuGpuFrom": "Premiere Pro"
+  }
+ },
+ "motion": {
+  "name": "Adobe After Effects",
+  "source": "After Effects: https://helpx.adobe.com/after-effects/system-requirements.html",
+  "fetchedAt": "2026-11-25",
+  "products": [
+   "After Effects"
+  ],
+  "readVia": {
+   "After Effects": "Common Crawl CC-MAIN-2026-34 WARC capture of https://helpx.adobe.com/after-effects/desktop/get-started/technical-requirements/system-requirements.html (WARC-Record-ID urn:uuid:019ff93f-01df-7630-a5ef-d52f9d2c5f67; lookup: https://index.commoncrawl.org/CC-MAIN-2026-34-index?url=https://helpx.adobe.com/after-effects/desktop/get-started/technical-requirements/system-requirements.html&output=json)"
+  },
+  "snapshotDate": {
+   "After Effects": "2026-08-13"
+  },
+  "note": "After Effects: The original URL now 301-redirects (seen in CC-MAIN-2026-34) to the /desktop/get-started/technical-requirements/system-requirements.html page; that page was read. Table 'Minimum and recommended system requirements for Windows', columns Minimum / Recommended mapped to min / rec. Recommended Memory cell says '16 GB of RAM for HD media' and '32 GB or more for 4K and higher' — rec.ramGb uses 32 (4K tier); 16 would be the HD-only figure (same as minimum). Min Storage: '8 GB of available hard-disk space for installation; additional free space required during installation (will not install on removable flash storage)'; Recommended Storage gives no number ('Fast internal SSD for app installation and cache', 'Additional high-speed drive(s) for media') so rec.storageGb is null. Min OS: Windows 11 v24H2. GPU note on page: 'Starting with release 25.6, OpenCL 2.0 is required.' Windows-on-Arm (Snapdragon X / Adreno) lines omitted from cpu/gpu text.",
+  "min": {
+   "cpu": "Intel® 6th Generation or newer CPU, or AMD Ryzen™ 1000 Series or newer CPU; Advanced Vector Extensions 2 (AVX2) support required",
+   "gpu": "Windows with NVIDIA GPU: GPU must be of the Maxwell generation or newer and have at least 4GB of GPU memory; Windows with Intel or AMD GPU: Discrete GPU with at least 4GB GPU memory and support for OpenCL",
+   "ramGb": 16,
+   "storageGb": 8,
+   "cpuGpuFrom": "After Effects"
+  },
+  "rec": {
+   "cpu": "Intel® 11th Gen or newer CPU with Quick Sync – or AMD Ryzen™ 3000 Series / Threadripper 3000 series or newer CPU",
+   "gpu": "8 GB of GPU Memory",
+   "ramGb": 32,
+   "storageGb": null,
+   "cpuGpuFrom": "After Effects"
+  }
+ },
+ "render-gpu": {
+  "name": "Blender (Cycles)",
+  "source": "Blender: https://www.blender.org/download/requirements/",
+  "fetchedAt": "2026-11-25",
+  "products": [
+   "Blender"
+  ],
+  "readVia": {
+   "Blender": "https://arquivo.pt/wayback/20250305142344id_/https://www.blender.org/download/requirements/ (Arquivo.pt web archive, WARC WEB-20250305142328317-p113.arquivo.pt.warc.gz offset 87632533)"
+  },
+  "snapshotDate": {
+   "Blender": "2025-03-05"
+  },
+  "note": "Blender: Windows table, columns Minimum / Recommended mapped directly. OS: 'Windows 8.1 (64-bit)' / 'Windows 10 or Windows 11'. RAM '8 GB' / '32 GB'. No disk-space figure on the page (storageGb null). Displays: 'a minimum resolution of 1920×1080 is recommended'. CAVEAT: this is the newest readable archived copy, not a 2026 one. blender.org blocks Common Crawl (its only CC capture, 2026-03-16, is a 403), Arquivo.pt's newer capture (2025-11-12) is also a 403, and the Wayback Machine has a 2026-11-18 snapshot (per archive.org availability API) but web.archive.org is unreachable from this machine and blocked for WebFetch. Blender 5.0 shipped after this snapshot, so the 2026 page may differ (OS/GPU lines especially); re-check when possible. docs.blender.org (reachable) only links to this page and gives no figures.",
+  "min": {
+   "cpu": "4 cores with SSE4.2 support",
+   "gpu": "2 GB VRAM with OpenGL 4.3 (NVIDIA: GeForce 400 and newer, Quadro Tesla GPU architecture and newer, including RTX-based cards, with NVIDIA drivers. AMD: GCN 1st gen and newer. Intel: Broadwell architecture and newer.)",
+   "ramGb": 8,
+   "storageGb": null,
+   "cpuGpuFrom": "Blender"
+  },
+  "rec": {
+   "cpu": "8 cores",
+   "gpu": "8 GB VRAM",
+   "ramGb": 32,
+   "storageGb": null,
+   "cpuGpuFrom": "Blender"
+  }
+ },
+ "render-cpu": {
+  "name": "3ds Max + Corona",
+  "source": "3ds Max: https://www.autodesk.com/products/3ds-max/product-details + Corona: https://documentation.chaos.com/space/CRMAX/177831959.md",
+  "fetchedAt": "2026-11-25",
+  "products": [
+   "3ds Max",
+   "Corona"
+  ],
+  "readVia": {
+   "3ds Max": "https://data.commoncrawl.org/crawl-data/CC-MAIN-2026-43/segments/1791170054432.19/warc/CC-MAIN-20261010041422-20261010071422-00288.warc.gz (HTTP Range bytes=546003679-546187584; Common Crawl CC-MAIN-2026-43 WARC record urn:uuid:01a1245f-43db-7d18-b6c1-6e0bc1d23cd7 of https://www.autodesk.com/products/3ds-max/product-details)"
+  },
+  "snapshotDate": {
+   "3ds Max": "2026-10-10"
+  },
+  "note": "3ds Max: Read from Autodesk's own 3ds Max product-details page (official autodesk.com page; the requirements block sits in the page's embedded content data, under 'System requirements for Autodesk 3ds Max 2027 ... at a minimum, requires a system with the following 64-bit hardware'). The dedicated support article for 2027 could not be located (no capture found under .../System-requirements-for-Autodesk-3ds-Max-2027.html). There are no tier columns: the RAM row reads '4 GB of RAM minimum (8 GB or more recommended)' → min 4, rec 8 ('8 GB or more'). CPU, Graphics Hardware and 'Disk Space: 9 GB of free disk space for install' are single values copied into both tiers. OS: Microsoft® Windows® 11. Cross-checked against the 3ds Max 2026 support article https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/System-requirements-for-Autodesk-3ds-Max-2026.html (Common Crawl CC-MAIN-2026-39 capture of 2026-09-10, record urn:uuid:01a08a4b-c1ef-7639-bf58-d7723287c57c): identical CPU / Graphics / RAM / Disk text; only the OS differs (2026 also lists Windows 10, version 1809 or higher). These are Autodesk's floor figures, far below what real 3ds Max work needs; do not read rec as a workstation recommendation. | Corona: Read via WebFetch (docs.chaos.com is 403 from this machine). RAM text: 'These days, 32 GB is the minimum, 64 GB is the sweet spot' - rec 64 interpreted from 'sweet spot'. OS: 64-bit Microsoft Windows 10 or newer. No disk figure.",
+  "min": {
+   "cpu": "CPU that supports the SSE 4.2 instruction set",
+   "gpu": "Not required (CPU renderer); optional NVIDIA denoiser needs an NVIDIA GPU with Maxwell or newer architecture",
+   "ramGb": 32,
+   "storageGb": 9,
+   "cpuGpuFrom": "Corona"
+  },
+  "rec": {
+   "cpu": "CPU that supports the SSE 4.2 instruction set",
+   "gpu": "Not required",
+   "ramGb": 64,
+   "storageGb": 9,
+   "cpuGpuFrom": "Corona"
+  }
+ },
+ "realtime-arch": {
+  "name": "Lumion / Twinmotion",
+  "source": "Lumion: https://lumion.com/requirements + Twinmotion: https://dev.epicgames.com/documentation/twinmotion/hardware-and-software-specifications-for-twinmotion?lang=en-US",
+  "fetchedAt": "2026-11-25",
+  "products": [
+   "Lumion",
+   "Twinmotion"
+  ],
+  "note": "Lumion: lumion.com and support.lumion.com return Cloudflare 'you have been blocked' 403 from this machine (Iran); read via WebFetch. RAM phrased '16 GB or more' / '32 GB or more'. High-end tier: CPUMark 3,000+, G3DMark 22,000+, 16 GB VRAM, 64 GB RAM. Disk: 'Minimum 105 GB of free disk space' (trial 12 GB). | Twinmotion: Page tiers are 'Minimum' and 'High-end' (High-end used as rec). RAM '16 GB or more' / '64 GB or more'. Disk '30 GB of free disk space'. Windows section.",
+  "min": {
+   "cpu": "Intel/AMD processor scoring a single thread CPUMark of 2,200 or higher",
+   "gpu": "GPU scoring a G3DMark of 8,000 or higher; 6 GB or more graphics memory",
+   "ramGb": 16,
+   "storageGb": 105,
+   "cpuGpuFrom": "Lumion"
+  },
+  "rec": {
+   "cpu": "A processor with a benchmark score of 2,500 or higher",
+   "gpu": "At least 12 GB dedicated VRAM and a benchmark score of 20,000 or higher",
+   "ramGb": 64,
+   "storageGb": 105,
+   "cpuGpuFrom": "Twinmotion"
+  }
+ },
+ "cad": {
+  "name": "AutoCAD / Revit / SolidWorks",
+  "source": "AutoCAD: https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/System-requirements-for-AutoCAD-2027-including-Specialized-Toolsets.html + Revit: https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/System-requirements-for-Revit-2027-products.html + SolidWorks: https://www.solidworks.com/support/system-requirements",
+  "fetchedAt": "2026-11-25",
+  "products": [
+   "AutoCAD",
+   "Revit",
+   "SolidWorks"
+  ],
+  "readVia": {
+   "AutoCAD": "https://data.commoncrawl.org/crawl-data/CC-MAIN-2026-39/segments/1788492999573.96/warc/CC-MAIN-20260916175233-20260916205233-00706.warc.gz (HTTP Range bytes=521595638-521609058; Common Crawl CC-MAIN-2026-39 WARC record urn:uuid:01a0ab9b-8a4e-7848-9c6e-4b21aa2dbec3)",
+   "Revit": "https://data.commoncrawl.org/crawl-data/CC-MAIN-2026-34/segments/1786091385043.60/warc/CC-MAIN-20260807205817-20260807235817-00884.warc.gz (HTTP Range bytes=590368421-590383071; Common Crawl CC-MAIN-2026-34 WARC record urn:uuid:019fde46-9ec6-7477-8b9b-dd1af5a3e60c; same capture timestamp as Wayback snapshot 20260807220957)",
+   "SolidWorks": "Common Crawl CC-MAIN-2026-39 WARC capture of https://www.solidworks.com/support/system-requirements (WARC-Record-ID urn:uuid:01a0a111-9a6e-78a5-aabf-fb575527d6f6; lookup: https://index.commoncrawl.org/CC-MAIN-2026-39-index?url=https://www.solidworks.com/support/system-requirements&output=json)"
+  },
+  "snapshotDate": {
+   "AutoCAD": "2026-09-16",
+   "Revit": "2026-08-07",
+   "SolidWorks": "2026-09-14"
+  },
+  "note": "AutoCAD: Autodesk tiers 'Basic' / 'Recommended' mapped to min / rec. Memory: 'Basic: 16 GB', 'Recommended: 32 GB'. Disk Space: '10.0 GB (suggested SSD)' (single value, used for both tiers). OS: 64-bit Microsoft® Windows® 11; .NET 10. Page also says 'DirectX 12 with Feature Level 12_0 is required for \"Fast\" visual styles to be enabled.' DISCREPANCY: Autodesk's AutoCAD product-details page (https://www.autodesk.com/products/autocad/product-details, Common Crawl CC-MAIN-2026-47 capture of 2026-11-16) shows the same table but with 'Memory Basic: 8 GB', Windows 11 and Windows 10, and .NET 8 — that looks like a stale copy of older text; the support article (the canonical requirements page, which also matches help.autodesk.com 2027 release notes on .NET 10) was used. Toolset-specific figures (e.g. Mechanical/Electrical/Map 3D 'Disk Space: 20 GB Memory: basic: 16 GB, recommended: 32 GB') not used. | Revit: Autodesk gives three tiers: 'Minimum: Entry-Level Configuration' → min; 'Value: Balanced price and performance' → rec; 'Performance: Large, complex models' not mapped (Memory '64 GB RAM or higher', 'Graphics card with 8GB of video memory', same CPU and disk). Memory: '16 GB RAM' (models up to ~300 MB) / '32 GB RAM or higher' (models up to ~600 MB). Disk Space (all tiers): '30 GB disk space for installation. 100 GB of free disk space for temp files recommended.' CPU text is identical in all tiers. OS: 64-bit Microsoft® Windows 11; .NET 10. Entry-level: 'Accelerated Graphics Tech Preview — Not recommended with the entry-level configuration.' Cross-checked: Autodesk's Revit product-details page (Common Crawl CC-MAIN-2026-47 capture of 2026-11-10) shows the identical 'System requirements for Revit 2027 products' tables. | SolidWorks: Page has no Minimum/Recommended columns; the only tiered figure is the RAM cell '16 GB (32 GB recommended)' → min 16, rec 32 (also 'PDM Contributor/Viewer or Electrical Schematic: 8 GB (16 GB recommended)'). Processor and Graphics are single values, copied into both tiers. Drives: 'SSD drives recommended for optimal performance' — no install size given, so storageGb null. OS for client products: Windows 11, 64-bit (Windows 10 end of support: SW 2025 SP5).",
+  "min": {
+   "cpu": "Basic: 2.5-2.9 GHz processor with 8 logical cores (base)",
+   "gpu": "Basic: 2 GB GPU with 29 GB/s Bandwidth and DirectX 11 compliant",
+   "ramGb": 16,
+   "storageGb": 30,
+   "cpuGpuFrom": "AutoCAD"
+  },
+  "rec": {
+   "cpu": "Recommended: 3+ GHz processor (base), 4+ GHz (turbo)",
+   "gpu": "Recommended: 8 GB GPU with 106 GB/s Bandwidth and DirectX 12 compliant",
+   "ramGb": 32,
+   "storageGb": 30,
+   "cpuGpuFrom": "AutoCAD"
+  }
+ }
+}

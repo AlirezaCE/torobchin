@@ -1,0 +1,92 @@
+import { AlertTriangle } from "lucide-react";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import AiExplanation from "@/components/build/AiExplanation";
+import { fa } from "@/lib/fa";
+import { formatDecimalFa, formatToman, toFaDigits } from "@/lib/format";
+import { upgradeMaxGainLabel } from "@/lib/view-types";
+import type { UpgradeResultCard } from "@/lib/view-types";
+
+export default function UpgradeResult({
+  card,
+  explanation,
+  explanationMethod = "template",
+  explanationLoading = false,
+}: {
+  card: UpgradeResultCard;
+  explanation?: string;
+  explanationMethod?: "llm" | "template";
+  explanationLoading?: boolean;
+}) {
+  return (
+    <div className="bg-surface rounded-lg p-4 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="target">{fa.upgrade.kind[card.kind] ?? card.kind}</Badge>
+        {card.maxGain && <Badge variant="value">{upgradeMaxGainLabel}</Badge>}
+      </div>
+      <p className="text-base font-bold text-ink" dir="auto">{card.title}</p>
+      <div className="flex flex-wrap items-baseline gap-3">
+        <span className="text-xl font-bold text-ink">{formatToman(card.costToman)}</span>
+        <span className="text-sm font-bold text-ok-ink">{fa.upgrade.gain(toFaDigits(Math.round(card.gainPct)))}</span>
+        <span className="text-xs text-muted">
+          {fa.upgrade.gainPerMillion(formatDecimalFa(card.gainPerMillion, 2))}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        {card.perGame.map((pg) => (
+          <div key={pg.gameId} className="flex items-center justify-between text-sm">
+            <span className="text-ink">{pg.nameFa}</span>
+            <span>
+              <span className="text-muted">{toFaDigits(pg.oldFps)}</span>
+              <span className="text-muted px-1">←</span>
+              <span className="font-bold text-ink">{toFaDigits(pg.newFps)} فریم</span>
+            </span>
+          </div>
+        ))}
+        {(card.perApp ?? []).map((pa) => (
+          <div key={pa.appId} className="flex items-center justify-between text-sm">
+            <span className="text-ink">{pa.nameFa}</span>
+            <span>
+              <span className="text-muted">{pa.oldScore === null ? "—" : toFaDigits(pa.oldScore)}</span>
+              <span className="text-muted px-1">←</span>
+              <span className="font-bold text-ink">{toFaDigits(pa.newScore)} امتیاز</span>
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div className="border-t border-divider pt-2">
+        {card.parts.map((part) => (
+          <div key={part.productId} className="flex items-center justify-between gap-2 py-2 border-b border-divider">
+            <div className="min-w-0">
+              <p className="text-xs text-muted">{fa.categories[part.category] ?? part.category}</p>
+              <p className="text-sm text-ink truncate" dir="auto">{part.name}</p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-sm font-bold text-ink">{formatToman(part.priceToman)}</span>
+              <Button variant="outline" href={part.url} external ariaLabel={`${fa.build.buy} ${part.name}`}>{fa.build.buy}</Button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {card.warnings.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {card.warnings.map((w, i) => (
+            <li key={i} className="flex gap-2 text-sm text-warn-ink">
+              <AlertTriangle size={16} className="shrink-0 mt-1" />
+              <span>{w}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <AiExplanation
+        text={explanation ?? card.explanation}
+        method={explanationMethod}
+        loading={explanationLoading}
+      />
+    </div>
+  );
+}

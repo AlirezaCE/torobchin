@@ -1,0 +1,4 @@
+# Development / test dependencies (not installed in the Docker image).
+-r requirements.txt
+pytest>=8.4,<9
+pytest-django>=4.11,<5

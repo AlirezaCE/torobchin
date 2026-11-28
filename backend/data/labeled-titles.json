@@ -1,0 +1,14 @@
+[
+  {"title":"کارت گرافیک گیگابایت مدل GeForce RTX 4060 EAGLE OC 8G","expected":{"category":"gpu","chipId":"rtx-4060","brand":"gigabyte"}},
+  {"title":"کارت گرافیک ایسوس DUAL-RTX5060TI-O16G","expected":{"category":"gpu","chipId":"rtx-5060-ti-16g","brand":"asus"}},
+  {"title":"Sapphire PULSE AMD Radeon RX 9060 XT 16GB","expected":{"category":"gpu","chipId":"rx-9060-xt-16g","brand":"sapphire"}},
+  {"title":"پردازنده اینتل Core i5-12400F (Tray)","expected":{"category":"cpu","cpuId":"i5-12400f","packaging":"tray"}},
+  {"title":"پردازنده ای ام دی Ryzen 5 7500F تری بدون باکس","expected":{"category":"cpu","cpuId":"r5-7500f","packaging":"tray"}},
+  {"title":"پردازنده AMD Ryzen 7 9800X3D BOX","expected":{"category":"cpu","cpuId":"r7-9800x3d","packaging":"box"}},
+  {"title":"مادربرد ایسوس PRIME B760M-A D4","expected":{"category":"motherboard","socket":"LGA1700","memoryType":"DDR4","formFactor":"mATX"}},
+  {"title":"رم کورسیر Vengeance LPX 16GB (2x8GB) DDR4 3200MHz","expected":{"category":"ram","memoryType":"DDR4","capacityGb":16}},
+  {"title":"پاور گرین GP650B-OP Plus 650W 80 Plus Bronze","expected":{"category":"psu","watt":650}},
+  {"title":"اس اس دی سامسونگ 990 EVO 1TB NVMe M.2","expected":{"category":"ssd","capacityGb":1000,"interface":"NVMe"}},
+  {"title":"کابل رایزر کارت گرافیک PCIe 4.0","expected":{"category":"other"}},
+  {"title":"لپ تاپ گیمینگ ایسوس با گرافیک RTX 4060","expected":{"category":"other"}}
+]

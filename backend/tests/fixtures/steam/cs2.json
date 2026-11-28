@@ -1,0 +1,14 @@
+{
+  "730": {
+    "success": true,
+    "data": {
+      "id": 730,
+      "type": "game",
+      "name": "Counter-Strike 2",
+      "pc_requirements": {
+        "minimum": "<ul><li><strong>OS:</strong> Windows 10</li><li><strong>Processor:</strong> 4 core CPU @ 2.8 GHz</li><li><strong>Memory:</strong> 8 GB RAM</li><li><strong>Graphics:</strong> Video card must be 1 GB or more and should be a DirectX 11-compatible</li><li><strong>Storage:</strong> 85 GB available space</li></ul>",
+        "recommended": ""
+      }
+    }
+  }
+}

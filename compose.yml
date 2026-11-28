@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: frameyab
+      # Set in frameyab/.env (compose reads it automatically). Change it for production.
+      # Note: Postgres only applies it when the data volume is first created.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in frameyab/.env}
+      POSTGRES_DB: frameyab
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # Loopback only: reachable from this machine (dev tools, price refresh), never from the network.
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U frameyab"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: backend/.env
+    environment:
+      DATABASE_URL: postgres://frameyab:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in frameyab/.env}@db:5432/frameyab
+      DJANGO_DEBUG: "0"
+    # `exec` makes gunicorn PID 1 so `docker compose stop` reaches it with SIGTERM
+    # (graceful worker shutdown) instead of killing it after the 10s timeout.
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py createcachetable &&
+             exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --threads 8 --timeout 60"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)\""]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 40s
+    ports:
+      # Loopback only: the public entry point is the Next.js web service, which proxies /api/*.
+      - "127.0.0.1:8000:8000"
+
+  web:
+    build:
+      context: .
+      args:
+        API_ORIGIN: http://api:8000
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: http://api:8000 # runtime value for server-side fetches (build ARG only bakes rewrites)
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in frameyab/.env} # /admin page gate (must match backend/.env)
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

@@ -1,0 +1,14 @@
+{
+  "892970": {
+    "success": true,
+    "data": {
+      "id": 892970,
+      "type": "game",
+      "name": "Valheim",
+      "pc_requirements": {
+        "minimum": "<ul><li><strong>OS:</strong> Windows 7 or later</li><li><strong>Processor:</strong> 2.6 GHz Dual Core</li><li><strong>Memory:</strong> 8 GB RAM</li><li><strong>Graphics:</strong> GeForce GTX 950 or Radeon HD 7970</li><li><strong>Storage:</strong> 1 GB available space</li></ul>",
+        "recommended": "<ul><li><strong>OS:</strong> Windows 7 or later</li><li><strong>Processor:</strong> 3.0 GHz Quad Core</li><li><strong>Memory:</strong> 16 GB RAM</li><li><strong>Graphics:</strong> GeForce RTX 2060 or Radeon RX Vega 56</li><li><strong>Storage:</strong> 1 GB available space</li></ul>"
+      }
+    }
+  }
+}

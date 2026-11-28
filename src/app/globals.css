@@ -1,26 +1,126 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* "static" = always output every --color-* variable, even if no Tailwind class
+   uses it. Needed because the charts use var(--color-...) directly in TSX. */
+@theme static {
+  /* surfaces */
+  --color-page: #f1f5f9;          /* Torob --bg-bright: page background */
+  --color-surface: #ffffff;       /* Torob --bg-fog: cards, header */
+  --color-hover: #f8fafc;         /* Torob --sky-50: row hover */
+  --color-subtle: #f1f5f9;        /* Torob --sky-100: badge bg, disabled bg */
+  --color-line: #cbd5e1;          /* Torob --sky-300: chip/input borders */
+  --color-divider: #f1f5f9;       /* row separators */
+  /* text */
+  --color-ink: #1e293b;           /* Torob --sky-800: main text */
+  --color-muted: #64748b;         /* Torob --sky-500: secondary text */
+  --color-disabled: #697586;      /* 4.7:1 on surface (Torob's #919eab was 2.7:1) */
+  /* brand (Torob red) */
+  --color-brand: #d73948;
+  --color-brand-hover: #bd323f;
+  --color-brand-light: #f04151;
+  /* action blue (selected chips, links) */
+  --color-action: #3468cc;        /* Torob --blue-600 */
+  --color-action-bg: #eff6ff;     /* --blue-50 */
+  --color-action-ink: #1e40af;    /* --blue-800 */
+  --color-info: #3b82f6;          /* --blue-500: bars, checkbox */
+  /* status */
+  --color-ok: #4caf50;            /* --green-500 */
+  --color-ok-bg: #eefceb;         /* --green-50 */
+  --color-ok-ink: #003d01;        /* --green-800 */
+  --color-warn: #ffca32;          /* --yellow-500 */
+  --color-warn-bg: #ffeebf;       /* --yellow-50 */
+  --color-warn-ink: #854d0f;      /* --yellow-800 */
+  --color-danger: #d70040;        /* --red-500 */
+  --color-danger-bg: #fff0f2;     /* --red-50 */
+  --color-danger-ink: #9f1239;    /* --red-800 */
+  --color-orange: #f49342;        /* --orange-500 */
+  /* guarantee badge (Torob) */
+  --color-guarantee-bg: #d6f1ff;
+  --color-guarantee-ink: #1c1c5d;
+  /* AI accent (Torob uses purple for its AI search) */
+  --color-ai: #7c3aed;            /* --purple-500 */
+  --color-ai-2: #9333ea;          /* --purple-300 */
+  --color-ai-border: #e5d9f6;     /* --purple-50 */
+  --color-ai-bg: #f7f2fd;         /* lighter tint of purple-50 for boxes */
+  --color-ai-ink: #32175f;        /* --purple-800 */
+
+  --font-sans: var(--font-vazirmatn), Tahoma, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ---- Dark theme (PART B, optional) ----------------------------------------
+   Follows the operating-system setting. Only the color VALUES change; every
+   component keeps using the same token names (bg-surface, text-ink, ...). */
+:root {
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark; /* native inputs, selects and scrollbars turn dark too */
+    --color-page: #0b1220;
+    --color-surface: #111a2b;
+    --color-hover: #172235;
+    --color-subtle: #1c283d;
+    --color-line: #334155;
+    --color-divider: #1e293b;
+    --color-ink: #e2e8f0;
+    --color-muted: #94a3b8;
+    --color-disabled: #8391a7;    /* 5.4:1 on surface */
+    --color-brand: #ef4b5a;
+    --color-brand-hover: #d73948;
+    --color-brand-light: #f8606d;
+    --color-action: #5b8def;
+    --color-action-bg: #172554;
+    --color-action-ink: #bfdbfe;
+    --color-info: #60a5fa;
+    --color-ok: #4caf50;
+    --color-ok-bg: #052e16;
+    --color-ok-ink: #bbf7d0;
+    --color-warn: #ffca32;
+    --color-warn-bg: #3b2a05;
+    --color-warn-ink: #fde68a;
+    --color-danger: #f43f5e;
+    --color-danger-bg: #3f0d1a;
+    --color-danger-ink: #fecdd3;
+    --color-orange: #f49342;
+    --color-guarantee-bg: #0c2d48;
+    --color-guarantee-ink: #bae6fd;
+    --color-ai: #a78bfa;
+    --color-ai-2: #c084fc;
+    --color-ai-border: #3b2a63;
+    --color-ai-bg: #1e1536;
+    --color-ai-ink: #ddd6fe;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+html, body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 24px;
 }
+
+*:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Respect "reduce motion": no smooth scrolling, no transitions/animations.
+   (scrollIntoView({behavior: "smooth"}) calls check the same query in JS.) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Horizontal chip rows on phones (presets): scroll without a visible bar. */
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+
+input[type="range"] { accent-color: var(--color-brand); }
+input[type="checkbox"] { accent-color: var(--color-info); }
