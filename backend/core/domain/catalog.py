@@ -1,4 +1,5 @@
-"""Port of src/lib/catalog.ts — catalog cache (60s TTL + shared version number),
+"""Port of src/lib/catalog.ts — catalog cache (shared version number + a TTL
+that lasts until the next offer expires, capped at CATALOG_TTL_MAX_S),
 parts browse query, filter options, part detail. Products are dicts with the
 same camelCase keys as the TS CatalogProduct (so JSON responses match
 shape-for-shape).
@@ -15,10 +16,11 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-from django.core.cache import cache
-from django.db.models import Count, F, FloatField, Func, Max, Min, OuterRef, Prefetch, Q, Subquery, Value
-from django.db.models.functions import Cast
+from django.db.models import Count, Exists, F, FloatField, Func, Max, Min, OuterRef, Prefetch, Q, Subquery, Value
+from django.db.models.functions import Cast, TruncDate
+from zoneinfo import ZoneInfo
 
+from core import counters
 from core.domain.selection import priced_by_category
 from core.env import env_num
 from core.fa import fa
@@ -27,18 +29,28 @@ from core.models import GpuChip, CpuModel, Offer, PriceSnapshot, Product
 
 logger = logging.getLogger(__name__)
 
-CACHE_TTL_S = 60.0
-# How often a worker asks the shared cache whether the catalog changed
-# (torob_prices / seed / admin match bump `catalog:version`).
+# Every command / view that changes products, offers or matches bumps the
+# shared `catalog:version` (crawl, match, seed, seed_sample_offers,
+# torob_prices, prune_snapshots, admin match), so the catalog only goes stale
+# by TIME when a valid offer passes OFFER_MAX_AGE_HOURS. The TTL therefore
+# runs until the next offer expiry, capped at CATALOG_TTL_MAX_S (default
+# 600 s) and never below CACHE_TTL_MIN_S.
+CACHE_TTL_MIN_S = 5.0
+# How often a worker asks the shared counter table whether the catalog changed.
 VERSION_CHECK_S = 5.0
+# A row of core_sharedcounter without expiry (cache culling can never delete it).
 VERSION_KEY = "catalog:version"
 
-_cache: dict = {"at": 0.0, "data": None, "version": None, "checked": 0.0}
+_cache: dict = {"at": 0.0, "data": None, "version": None, "checked": 0.0, "ttl": 0.0, "gen": 0}
 # Only one thread rebuilds the catalog. While it does, the other threads keep
 # serving the previous catalog (only the very first build makes them wait).
 _cache_lock = threading.Lock()
 
 ESTIMATED_SHOP_ID = "estimated"
+
+# Price-history days are local days (Iran); see price_history().
+LOCAL_TZ = ZoneInfo("Asia/Tehran")
+HISTORY_DAYS = 30
 
 RES_LIST = ["1080p", "1440p"]
 
@@ -50,6 +62,11 @@ PARTS_Q_MAX = 80
 _Q_FROM = "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يىك"
 _Q_TO = "01234567890123456789ییک"
 _Q_TABLE = str.maketrans(_Q_FROM, _Q_TO)
+
+
+def catalog_ttl_max_s() -> float:
+    v = env_num("CATALOG_TTL_MAX_S", 600)
+    return v if (v == v and v != float("inf") and v >= CACHE_TTL_MIN_S) else 600
 
 
 def offer_max_age_hours() -> float:
@@ -80,6 +97,49 @@ def newest_real_price() -> tuple[datetime | None, float | None]:
     if newest is None:
         return None, None
     return newest, round((datetime.now(timezone.utc) - newest).total_seconds() / 3600, 1)
+
+
+def price_coverage_min() -> float:
+    v = env_num("PRICE_COVERAGE_MIN", 0.75)
+    return v if (v == v and 0 <= v <= 1) else 0.75
+
+
+def price_coverage() -> dict:
+    """How much of the catalog has a valid REAL price (/api/health, price_age).
+
+    total  = products that should be priced (every product whose GPU chip / CPU
+             model is not legacy — the catalog torob_prices searches);
+    priced = those with a valid real offer (in stock, price > 0, seen within
+             OFFER_MAX_AGE_HOURS, not a sample shop and not `estimated`);
+    oldest = last sighting of the OLDEST still-valid real offer (it expires
+             first; a refresh that keeps failing for some products shows here
+             long before the newest price gets old).
+    low    = coverage below PRICE_COVERAGE_MIN (0.75)."""
+    real_valid = (
+        Offer.objects
+        .filter(shop__is_sample=False, in_stock=True, price_toman__gt=0, last_seen_at__gte=offer_cutoff())
+        .exclude(shop_id=ESTIMATED_SHOP_ID)
+    )
+    agg = (
+        Product.objects
+        .exclude(gpu_chip__legacy=True)
+        .exclude(cpu_model__legacy=True)
+        .annotate(has_price=Exists(real_valid.filter(product_id=OuterRef("pk"))))
+        .aggregate(total=Count("pk"), priced=Count("pk", filter=Q(has_price=True)))
+    )
+    oldest = real_valid.filter(product__isnull=False).aggregate(m=Min("last_seen_at"))["m"]
+    total, priced = agg["total"] or 0, agg["priced"] or 0
+    coverage = round(priced / total, 3) if total else 0.0
+    return {
+        "priced": priced,
+        "total": total,
+        "coverage": coverage,
+        "low": coverage < price_coverage_min(),
+        "oldest": oldest,
+        "oldestAgeHours": (
+            round((datetime.now(timezone.utc) - oldest).total_seconds() / 3600, 1) if oldest else None
+        ),
+    }
 
 
 def iso_z(dt: datetime) -> str:
@@ -185,9 +245,9 @@ def _to_product(row: Product, valid: list, fallback_image: str | None = None) ->
 
 
 def _shared_version():
-    """The catalog version in the shared cache (None if the cache is down)."""
+    """The catalog version in the shared counter table (None if the DB is down)."""
     try:
-        return cache.get(VERSION_KEY, 0)
+        return counters.peek(VERSION_KEY)
     except Exception:
         logger.warning("catalog version check failed", exc_info=True)
         return None
@@ -197,17 +257,24 @@ def bump_catalog_version() -> None:
     """Tell every worker that products/offers changed (call AFTER the commit).
     Also drops this process's copy right away."""
     try:
-        cache.add(VERSION_KEY, 0, timeout=None)
-        cache.incr(VERSION_KEY)
-    except ValueError:
-        cache.set(VERSION_KEY, 1, timeout=None)
+        counters.incr_forever(VERSION_KEY)
     except Exception:
         logger.warning("catalog version bump failed", exc_info=True)
     reset_catalog_cache()
 
 
+def ttl_for(next_expiry: datetime | None, now: datetime | None = None) -> float:
+    """Seconds this catalog stays exact: until the next valid offer expires
+    (+1 s), within [CACHE_TTL_MIN_S, CATALOG_TTL_MAX_S]."""
+    cap = catalog_ttl_max_s()
+    if next_expiry is None:
+        return cap
+    left = (next_expiry - (now or datetime.now(timezone.utc))).total_seconds() + 1.0
+    return max(CACHE_TTL_MIN_S, min(cap, left))
+
+
 def _needs_rebuild(now: float) -> bool:
-    if now - _cache["at"] >= CACHE_TTL_S:
+    if now - _cache["at"] >= _cache["ttl"]:
         return True
     if now - _cache["checked"] >= VERSION_CHECK_S:
         _cache["checked"] = now
@@ -221,7 +288,10 @@ def _rebuild() -> dict:
     version = _shared_version()  # read BEFORE building: a bump during the build triggers another
     data = _build_catalog()
     now = time.monotonic()
-    _cache.update(data=data, at=now, checked=now, version=version)
+    # `gen` identifies this in-process catalog (keys of the build-result cache)
+    gen = _cache["gen"] + 1
+    data["gen"] = gen
+    _cache.update(data=data, at=now, checked=now, version=version, ttl=ttl_for(data.get("nextExpiry")), gen=gen)
     return data
 
 
@@ -237,7 +307,8 @@ def get_catalog() -> dict:
             return _rebuild()
         except Exception:
             logger.exception("catalog rebuild failed; serving the previous catalog")
-            _cache["at"] = time.monotonic()  # retry after the next TTL, not on every request
+            _cache["at"] = time.monotonic()  # retry after the TTL, not on every request
+            _cache["ttl"] = min(_cache["ttl"] or 60.0, 60.0)
             return data
         finally:
             _cache_lock.release()
@@ -276,7 +347,14 @@ def _build_catalog() -> dict:
     shop_ids: set[str] = set()
     offers_count = 0
     updated_at: datetime | None = None
+    max_age = timedelta(hours=offer_max_age_hours())
+    next_expiry: datetime | None = None
     for row in rows:
+        for o in row.valid_offers:
+            if o.shop_id != ESTIMATED_SHOP_ID:
+                exp = o.last_seen_at + max_age
+                if next_expiry is None or exp < next_expiry:
+                    next_expiry = exp
         out = _to_product(row, row.valid_offers, images.get(row.pk))
         products.append(out["product"])
         if out["validOfferCount"] > 0:
@@ -294,7 +372,16 @@ def _build_catalog() -> dict:
         # priced products per category, cheapest first — sorted once here
         # instead of inside every generator/upgrade loop
         "byPrice": priced_by_category(products),
+        # every product by id (swap-a-part lookups; unpriced ones have best=None)
+        "byId": {p["id"]: p for p in products},
+        "productCount": len(products),
+        # when the first valid offer expires (the catalog TTL runs until then)
+        "nextExpiry": next_expiry,
     }
+    # the non-legacy chips / CPU models the filters scan (memoised per list)
+    from core.domain.filters import catalog_pairs
+
+    catalog_pairs(products)
     return data
 
 
@@ -670,26 +757,43 @@ def get_part_detail(pid: str):
         }
         for o in offers
     ]
-    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
-    # history belongs to the product (it survives replaced/pruned offers);
-    # snapshots without a product fall back to their offer's current product
-    snapshots = (
-        PriceSnapshot.objects
-        .filter(Q(product_id=pid) | Q(product_id__isnull=True, offer__product_id=pid))
-        .filter(in_stock=True, taken_at__gte=cutoff)
-        .order_by("taken_at")
-    )
-    by_day: dict[str, int] = {}
-    for s in snapshots:
-        day = iso_z(s.taken_at)[:10]
-        prev = by_day.get(day)
-        if prev is None or s.price_toman < prev:
-            by_day[day] = s.price_toman
-    history = [{"date": d, "minPrice": m} for d, m in sorted(by_day.items())]
     return {
         "product": product,
         "offers": offer_rows,
-        "history": history,
+        "history": price_history(pid),
         "specs": build_specs(product),
         "gameFps": build_game_fps(product),
     }
+
+
+def price_history(pid: str, days: int = HISTORY_DAYS, now: datetime | None = None) -> list[dict]:
+    """[{date: "YYYY-MM-DD", minPrice}] — the in-stock daily minimum of the last
+    `days` days (local Asia/Tehran days, like torob_prices' one-snapshot-a-day
+    rule and prune_snapshots), aggregated in PostgreSQL over the
+    (product, taken_at) index. Every snapshot carries its product (migration
+    0010 backfilled the old rows). The window opens with the price in effect at
+    its start (the last snapshot before it, when that one was in stock), so a
+    price that has not changed for weeks still draws a line."""
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=days)
+    rows = (
+        PriceSnapshot.objects
+        .filter(product_id=pid, in_stock=True, taken_at__gte=cutoff)
+        .annotate(day=TruncDate("taken_at", tzinfo=LOCAL_TZ))
+        .values("day")
+        .annotate(m=Min("price_toman"))
+        .order_by("day")
+    )
+    by_day: dict[str, int] = {r["day"].isoformat(): r["m"] for r in rows}
+    before = (
+        PriceSnapshot.objects
+        .filter(product_id=pid, taken_at__lt=cutoff)
+        .order_by("-taken_at", "-pk")
+        .values_list("in_stock", "price_toman")
+        .first()
+    )
+    if before is not None and before[0]:
+        start = cutoff.astimezone(LOCAL_TZ).date().isoformat()
+        prev = by_day.get(start)
+        if prev is None or before[1] < prev:
+            by_day[start] = before[1]
+    return [{"date": d, "minPrice": m} for d, m in sorted(by_day.items())]

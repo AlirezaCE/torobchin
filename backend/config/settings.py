@@ -45,10 +45,17 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "core.middleware.RequestLogMiddleware",
+    # JSON answers are 20-28 KB; gzip when the client accepts it (Next.js does)
+    "django.middleware.gzip.GZipMiddleware",
+    "core.middleware.RequestTooLargeMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+# Request bodies are small JSON documents; anything over 64 KB is refused with
+# 413 {"error":"too_large"} (core.middleware.RequestTooLargeMiddleware).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024
 
 # The JSON API has no trailing slashes (Next clients fetch /api/build, not /api/build/),
 # and APPEND_SLASH redirects would drop POST bodies.
@@ -60,8 +67,42 @@ WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES: list[dict] = []
 
 
+def _env_int(name: str, default: int, minimum: int = 0) -> int:
+    try:
+        return max(minimum, int(os.environ.get(name, "") or default))
+    except ValueError:
+        return default
+
+
 def _db_from_url(url: str) -> dict:
+    """Connections come from psycopg's pool (one pool per process): a request
+    borrows a connection and gives it back when it ends, so no gunicorn thread
+    ever pays for a new connection after the first ones. Size per process:
+    DB_POOL_MIN_SIZE (default 1; gunicorn.conf.py defaults it to
+    GUNICORN_THREADS, so a server worker keeps one open connection per thread)
+    .. DB_POOL_MAX_SIZE (default GUNICORN_THREADS + 2 = 6); WEB_CONCURRENCY x DB_POOL_MAX_SIZE (4 x 6 = 24) stays well under
+    PostgreSQL's max_connections (100). DB_POOL=0 switches the pool off
+    (one connection per thread, closed after each request)."""
     p = urlparse(url)
+    options: dict = {
+        "connect_timeout": _env_int("DB_CONNECT_TIMEOUT_S", 5, 1),
+    }
+    statement_ms = _env_int("DB_STATEMENT_TIMEOUT_MS", 5000)
+    if statement_ms > 0:
+        # a runaway query is cancelled instead of tying up a worker thread
+        options["options"] = f"-c statement_timeout={statement_ms}"
+    if _env_flag("DB_POOL", "1"):
+        threads = _env_int("GUNICORN_THREADS", 4, 1)
+        min_size = _env_int("DB_POOL_MIN_SIZE", 1, 0)
+        options["pool"] = {
+            "min_size": min_size,
+            "max_size": max(min_size, 1, _env_int("DB_POOL_MAX_SIZE", threads + 2, 1)),
+            # how long a request waits for a free connection before failing
+            "timeout": _env_int("DB_POOL_TIMEOUT_S", 10, 1),
+            # recycle idle / old connections (server restarts, memory)
+            "max_idle": 300,
+            "max_lifetime": 1800,
+        }
     return {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": p.path.lstrip("/"),
@@ -69,10 +110,9 @@ def _db_from_url(url: str) -> dict:
         "PASSWORD": p.password or "",
         "HOST": p.hostname or "127.0.0.1",
         "PORT": str(p.port or 5432),
-        # keep a connection per thread for a minute instead of reconnecting on
-        # every request; health checks drop connections the server closed
-        "CONN_MAX_AGE": 60,
-        "CONN_HEALTH_CHECKS": True,
+        # the pool keeps the connections; Django must not (CONN_MAX_AGE must be 0 with a pool)
+        "CONN_MAX_AGE": 0,
+        "OPTIONS": options,
     }
 
 

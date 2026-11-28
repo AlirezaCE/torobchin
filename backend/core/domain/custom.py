@@ -41,9 +41,25 @@ PERF_CATEGORIES = ("gpu", "cpu")
 MAX_ITEMS = 40
 
 
+# incompatibility() rule -> the category the API names as the culprit
+_RULE_PART = {"platform": "motherboard", "psu": "psu", "cooler": "cooler", "case": "case"}
+
+
 class InvalidParts(Exception):
-    """Unknown, unpriced or wrong-category product id, a missing part, or an
-    incompatible part set (-> 400 invalid)."""
+    """A part set the swap endpoints cannot use (-> 400 invalid). `reason`:
+      unknown       - no such product, or not of that category
+      unpriced      - the product has no valid offer now
+      unusable      - legacy CPU/GPU, a CPU without graphics in daily mode, or
+                      a graphics card in daily mode
+      missing       - a required part is absent (incl. no GPU outside daily mode)
+      below-limits  - under the request's hard limits (RAM / VRAM / SSD / GPU vendor)
+      incompatible  - the parts do not fit together (`part` = the one that breaks it)
+    `part` = the API category concerned (None when not tied to one)."""
+
+    def __init__(self, reason: str, part: str | None = None):
+        super().__init__(f"{reason}: {part}")
+        self.reason = reason
+        self.part = part
 
 
 def _context(request: dict) -> dict:
@@ -62,7 +78,7 @@ def _context(request: dict) -> dict:
         "apps": apps,
         "selectedGames": selected_games_of(input, games),
         "limits": hard_constraints(input, games, apps, daily=daily),
-        "byId": {p["id"]: p for p in catalog["products"] if p.get("best") is not None},
+        "byId": catalog["byId"],  # every product (unpriced ones have best=None)
         "byPrice": catalog["byPrice"],
         "margin": fps_error_margin(),
     }
@@ -131,15 +147,27 @@ def resolve_parts(ctx: dict, ids: dict) -> dict:
             parts[key] = None
             continue
         p = ctx["byId"].get(pid)
-        if p is None or p["category"] != api_key or not _usable(ctx, p):
-            raise InvalidParts(f"{api_key}: {pid}")
+        if p is None or p["category"] != api_key:
+            raise InvalidParts("unknown", api_key)
+        if p.get("best") is None:
+            raise InvalidParts("unpriced", api_key)
+        if not _usable(ctx, p):
+            raise InvalidParts("unusable", api_key)
         parts[key] = p
-    if any(parts[k] is None for k in ("cpu", "mobo", "ram", "ssd", "psu", "case")):
-        raise InvalidParts("missing part")
-    if (parts["gpu"] is None) != ctx["daily"]:
-        raise InvalidParts("a graphics card is required (and never in daily mode)")
-    if incompatibility(parts) is not None:
-        raise InvalidParts("incompatible parts")
+    for api_key, key in PART_KEYS.items():
+        if key in ("cpu", "mobo", "ram", "ssd", "psu", "case") and parts[key] is None:
+            raise InvalidParts("missing", api_key)
+    if parts["gpu"] is None and not ctx["daily"]:
+        raise InvalidParts("missing", "gpu")
+    if parts["gpu"] is not None and ctx["daily"]:
+        raise InvalidParts("unusable", "gpu")  # daily systems have no graphics card
+    # the request's hard limits, like the generator and the alternatives list
+    for api_key, key in PART_KEYS.items():
+        if parts[key] is not None and not _meets_limits(ctx, parts[key]):
+            raise InvalidParts("below-limits", api_key)
+    rule = incompatibility(parts)
+    if rule is not None:
+        raise InvalidParts("incompatible", _RULE_PART[rule])
     return parts
 
 
@@ -283,7 +311,7 @@ def run_alternatives(request: dict, ids: dict, category: str) -> dict:
     key = PART_KEYS[category]
     current = parts[key]
     if current is None:  # no graphics card in daily mode / stock cooler: nothing to swap
-        raise InvalidParts(f"no {category} in this build")
+        raise InvalidParts("missing", category)
     base = evaluate(ctx, parts)
     perf = category in PERF_CATEGORIES
     items: list[dict] = []

@@ -17,17 +17,17 @@ from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from pydantic import ValidationError
 
-from core.datafiles import read_data
+from core.datafiles import data_stamp, read_data
 from core.domain.catalog import (
     bump_catalog_version, get_catalog, get_filter_options, get_part_detail, iso_z, newest_real_price,
-    parse_parts_query, query_products,
+    parse_parts_query, price_coverage, query_products,
 )
 from core.domain.recommend import run_build
 from core.domain.upgrade import UnknownPartId, run_upgrade
 from core.env import env_str
 from core.explain_token import make_explain_token, read_explain_token
 from core.llm.explain import llm_explain
-from core.llm.intent import llm_parse_intent
+from core.llm.intent import llm_parse_intent_cached
 from core.llm.client import llm_enabled
 from core.intent.rules import parse_intent_rules
 from core.matching.detect import detect_category
@@ -88,6 +88,23 @@ def _server() -> JsonResponse:
 
 def _not_found() -> JsonResponse:
     return JsonResponse({"error": "not_found"}, status=404, json_dumps_params=_DUMP)
+
+
+def _invalid_parts(e: InvalidParts) -> JsonResponse:
+    """400 with the machine-readable reason of core.domain.custom.InvalidParts:
+    {"error": "invalid", "reason": "<code>", "part": "<category>|null"}."""
+    return JsonResponse(
+        {"error": "invalid", "reason": e.reason, "part": e.part}, status=400, json_dumps_params=_DUMP,
+    )
+
+
+def handler404(request, exception=None):
+    """Unknown paths: JSON, never Django's HTML page."""
+    return _not_found()
+
+
+def handler500(request):
+    return _server()
 
 
 def _rate_limited() -> JsonResponse:
@@ -186,8 +203,10 @@ def api_build_alternatives(request):
             return _rate_limited()
         parsed = AlternativesRequest.model_validate(_body(request))
         return _ok(run_alternatives(parsed.request.model_dump(), parsed.parts.model_dump(), parsed.category))
-    except (ValidationError, InvalidParts):
+    except ValidationError:
         return _invalid()
+    except InvalidParts as e:
+        return _invalid_parts(e)
     except Exception:
         logger.exception("api_build_alternatives failed")
         return _server()
@@ -204,8 +223,10 @@ def api_build_custom(request):
         data = run_custom(parsed.request.model_dump(), parsed.parts.model_dump())
         data["explainToken"] = make_explain_token("build", _normalize_numbers([data["card"]["facts"]]))
         return _ok(data)
-    except (ValidationError, InvalidParts):
+    except ValidationError:
         return _invalid()
+    except InvalidParts as e:
+        return _invalid_parts(e)
     except Exception:
         logger.exception("api_build_custom failed")
         return _server()
@@ -299,7 +320,7 @@ def api_intent(request):
         parsed = IntentText.model_validate(_body(request))
         text = parsed.text
         rules = parse_intent_rules(text)
-        llm = llm_parse_intent(text) if llm_enabled else None
+        llm = llm_parse_intent_cached(text) if llm_enabled else None
 
         merged_budget = llm["budgetToman"] if (llm is not None and llm["budgetToman"] is not None) else rules["budgetToman"]
         merged_games = (llm["games"] if (llm is not None and len(llm["games"]) > 0) else rules["games"])
@@ -447,16 +468,20 @@ def api_meta(request):
 
 
 def _catalog_stats() -> dict:
-    status = get_catalog()["dataStatus"]
-    return {"shops": status["shops"], "offers": status["offers"], "products": Product.objects.count()}
+    catalog = get_catalog()
+    status = catalog["dataStatus"]
+    # productCount = every Product row (the catalog holds them all) — no COUNT(*) per call
+    return {"shops": status["shops"], "offers": status["offers"], "products": catalog["productCount"]}
 
 
 def api_health(request):
     """Liveness + price freshness for the compose healthcheck and monitoring.
-    One aggregate query, no auth, not rate limited. `newestPriceAt` = the most
-    recent sighting of a real (non-sample) offer."""
+    Three aggregate queries, no auth, not rate limited. `newestPriceAt` = the
+    most recent sighting of a real (non-sample) offer; the coverage fields catch
+    a refresh that keeps a few prices fresh while most of the catalog expires."""
     try:
         newest, age_hours = newest_real_price()
+        cov = price_coverage()
     except Exception:
         logger.exception("api_health: database query failed")
         return JsonResponse({"ok": False, "db": False}, status=503)
@@ -466,6 +491,14 @@ def api_health(request):
         "newestPriceAt": iso_z(newest) if newest else None,
         "priceAgeHours": age_hours,
         "stale": age_hours is None or age_hours > PRICE_STALE_HOURS,
+        # coverage: products with a valid real price / products that should have one
+        "pricedProducts": cov["priced"],
+        "totalProducts": cov["total"],
+        "coverage": cov["coverage"],
+        "coverageLow": cov["low"],
+        # the oldest real price still in use (expires at OFFER_MAX_AGE_HOURS)
+        "oldestValidPriceAt": iso_z(cov["oldest"]) if cov["oldest"] else None,
+        "oldestValidPriceAgeHours": cov["oldestAgeHours"],
     })
 
 
@@ -555,33 +588,56 @@ def api_filters(request):
         return _server()
 
 
+# /api/about: (catalog generation, eval-results.json stamp) -> payload. Every
+# write to offers/products/shops bumps the catalog version (a new generation),
+# so the six COUNTs run once per catalog instead of once per hit.
+_about_cache: dict = {"key": None, "data": None}
+
+
+def _eval_stamp():
+    try:
+        return data_stamp("eval-results.json")
+    except OSError:
+        return None
+
+
 def api_about(request):
     try:
-        offers = Offer.objects.count()
-        matched = Offer.objects.filter(product_id__isnull=False).count()
-        needs_review = Offer.objects.filter(
-            Q(product_id__isnull=True) & ~Q(match_method="ignored") | Q(product__needs_review=True)
-        ).count()
-        last_crawl = Offer.objects.order_by("-last_seen_at").values_list("last_seen_at", flat=True).first()
-        products_by_category = (
-            Product.objects.values("category").annotate(n=Count("id")).order_by("category")
-        )
-        try:
-            eval_results = read_data("eval-results.json")
-        except Exception:
-            eval_results = {}
-        return _ok({
-            "shops": Shop.objects.count(),
-            "offers": offers,
-            "matched": matched,
-            "needsReview": needs_review,
-            "lastCrawl": iso_z(last_crawl) if last_crawl else None,
-            "productsByCategory": [{"category": r["category"], "count": r["n"]} for r in products_by_category],
-            "evalResults": eval_results,
-        })
+        key = (get_catalog()["gen"], _eval_stamp())
+        cached = _about_cache
+        if cached["key"] == key and cached["data"] is not None:
+            return _ok(cached["data"])
+        data = _about_payload()
+        _about_cache.update(key=key, data=data)
+        return _ok(data)
     except Exception:
         logger.exception("api_about failed")
         return _server()
+
+
+def _about_payload() -> dict:
+    offers = Offer.objects.count()
+    matched = Offer.objects.filter(product_id__isnull=False).count()
+    needs_review = Offer.objects.filter(
+        Q(product_id__isnull=True) & ~Q(match_method="ignored") | Q(product__needs_review=True)
+    ).count()
+    last_crawl = Offer.objects.order_by("-last_seen_at").values_list("last_seen_at", flat=True).first()
+    products_by_category = (
+        Product.objects.values("category").annotate(n=Count("id")).order_by("category")
+    )
+    try:
+        eval_results = read_data("eval-results.json")
+    except Exception:
+        eval_results = {}
+    return {
+        "shops": Shop.objects.count(),
+        "offers": offers,
+        "matched": matched,
+        "needsReview": needs_review,
+        "lastCrawl": iso_z(last_crawl) if last_crawl else None,
+        "productsByCategory": [{"category": r["category"], "count": r["n"]} for r in products_by_category],
+        "evalResults": eval_results,
+    }
 
 
 def api_admin_unmatched(request):

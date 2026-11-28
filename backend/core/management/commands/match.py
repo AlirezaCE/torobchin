@@ -2,6 +2,7 @@
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 
+from core.domain.catalog import bump_catalog_version
 from core.matching.match import match_offer
 from core.models import Offer
 
@@ -33,3 +34,5 @@ class Command(BaseCommand):
         self.stdout.write(f"per category: {by_category}")
         self.stdout.write(f"per method: {by_method}")
         self.stdout.write(f"llm calls: {llm_count['n']}")
+        if offers:
+            bump_catalog_version()  # matches changed: every API worker rebuilds its catalog

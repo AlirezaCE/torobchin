@@ -64,6 +64,22 @@ def allowed_ram(need_gb: int) -> list[int]:
     return out or [RAM_OPTIONS[-1]]
 
 
+# (products list, its pairs): the catalog's products list is replaced, never
+# changed in place, so its identity is a safe key. Filled when the catalog is
+# built (core.domain.catalog) instead of being rebuilt twice per request.
+_pairs_memo: tuple = (None, None)
+
+
+def catalog_pairs(products: list) -> tuple[list[dict], list[dict]]:
+    global _pairs_memo
+    memo = _pairs_memo
+    if memo[0] is products:
+        return memo[1]
+    pairs = _catalog_pairs(products)
+    _pairs_memo = (products, pairs)
+    return pairs
+
+
 def _catalog_pairs(products: list) -> tuple[list[dict], list[dict]]:
     chips: dict[str, dict] = {}
     cpus: dict[str, dict] = {}
@@ -80,7 +96,7 @@ def _catalog_pairs(products: list) -> tuple[list[dict], list[dict]]:
 def allowed_res(products: list, games: list[dict]) -> list[str]:
     if not games:
         return []
-    chips, _ = _catalog_pairs(products)
+    chips, _ = catalog_pairs(products)
     need = max(g["vramNeedGb"]["1440p"] for g in games)
     out = ["1080p"]
     if any((c.get("vramGb") or 0) >= need for c in chips):
@@ -90,7 +106,7 @@ def allowed_res(products: list, games: list[dict]) -> list[str]:
 
 def best_reachable_fps(products: list, games: list[dict], res: str) -> int:
     """max over catalog CPU+GPU pairs of (min FPS over the selected games)."""
-    chips, cpus = _catalog_pairs(products)
+    chips, cpus = catalog_pairs(products)
     best = 0
     for chip in chips:
         for cpu in cpus:

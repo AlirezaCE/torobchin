@@ -7,7 +7,10 @@ Two users:
     ONE overall 3s wall-clock deadline per title that covers the pacing sleep,
     both HTTP calls and their reading (each call is also capped at 2.5s), NO
     retry, and a global cap of 20 live lookups per minute for the whole
-    deployment (rl:steam:global on the shared cache, atomic add + incr).
+    deployment (rl:steam:global in the shared counter table, one atomic
+    statement). The 30-day GameSearchCache is checked first: a cache hit never
+    counts against the cap, and a cached hit whose appdetails never arrived
+    fetches only the details (no new search).
     STEAM_LIVE_LOOKUP=0 in .env disables the live path entirely.
 
 Safety: hosts are fixed constants (no SSRF), titles are URL-encoded by httpx,
@@ -92,15 +95,12 @@ def _pace(deadline: float | None = None) -> bool:
 
 def _allow_live() -> bool:
     """Global cap for the LIVE path only (the crawl is meant to be slow). The
-    counter is in the shared cache, so the cap holds across workers."""
-    key = "rl:steam:global"
+    counter is in the shared counter table, so the cap holds across workers.
+    Only requests that will really call Steam are counted (cache hits are not)."""
+    from core import counters
+
     try:
-        cache.add(key, 0, timeout=60)
-        try:
-            count = cache.incr(key)
-        except ValueError:
-            cache.set(key, 1, timeout=60)
-            count = 1
+        count = counters.hit("rl:steam:global", 60)
     except Exception:
         return False  # no shared counter -> no live lookups (fail closed)
     return count <= LIVE_PER_MINUTE
@@ -243,45 +243,52 @@ def resolve_unknown_game(title: str):
 
     if not live_lookup_enabled():
         return None
-    if not _allow_live():
-        return None
 
     query = _norm(title)[:120]
-    deadline = time.monotonic() + LIVE_DEADLINE_S
     now = timezone.now()
 
-    # 1. negative/positive search cache
+    # 1. negative/positive search cache — answered WITHOUT spending live quota
     cached = None
     try:
         cached = GameSearchCache.objects.get(pk=query)
     except GameSearchCache.DoesNotExist:
         pass
+    appid = None
     if cached is not None:
         ttl = NEGATIVE_CACHE_TTL_DAYS if cached.steam_appid is None else SEARCH_CACHE_TTL_DAYS
         if now - cached.fetched_at < timedelta(days=ttl):
             if cached.steam_appid is None:
                 return None  # negative cache: stop asking Steam for a week
             profile = _profile_for(cached.steam_appid)
-            if profile is not None and profile.tier:
-                return {"gameId": profile.id, "tier": profile.tier, "source": "steam"}
-            return None
+            if profile is not None:
+                # parsed (tier) or known unparsed / not a game (None) — final either way
+                return {"gameId": profile.id, "tier": profile.tier, "source": "steam"} if profile.tier else None
+            # the search hit is cached but its appdetails never arrived (e.g. the
+            # earlier lookup ran out of time): fetch the details now
+            appid = cached.steam_appid
 
-    # 2-4. live search + details
-    items = storesearch(title, deadline=deadline)
-    if items is None:
-        return None  # deadline/soft-block hit before searching: try nothing, cache nothing
-    appid = search_appid_for_title(title, items)
-    GameSearchCache.objects.update_or_create(
-        pk=query,
-        defaults={"steam_appid": appid, "fetched_at": now},
-    )
+    if not _allow_live():
+        return None
+    deadline = time.monotonic() + LIVE_DEADLINE_S
+
     if appid is None:
-        return None  # stored as a negative cache entry
+        # 2-3. live search
+        items = storesearch(title, deadline=deadline)
+        if items is None:
+            return None  # deadline/soft-block hit before searching: try nothing, cache nothing
+        appid = search_appid_for_title(title, items)
+        GameSearchCache.objects.update_or_create(
+            pk=query,
+            defaults={"steam_appid": appid, "fetched_at": now},
+        )
+        if appid is None:
+            return None  # stored as a negative cache entry
 
-    profile = _profile_for(appid)
-    if profile is not None and profile.tier:
-        return {"gameId": profile.id, "tier": profile.tier, "source": "steam"}
+        profile = _profile_for(appid)
+        if profile is not None and profile.tier:
+            return {"gameId": profile.id, "tier": profile.tier, "source": "steam"}
 
+    # 4. details
     details = appdetails(appid, deadline=deadline)
     if details is None:
         return None

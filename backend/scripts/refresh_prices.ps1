@@ -14,9 +14,14 @@
 # one) lost 28 of its 65 searches. Failed searches are therefore repeated after
 # a cool-down (--retries), so one run ends with the whole catalog refreshed.
 #
-# After a successful run, old price snapshots are downsampled (prune_snapshots).
-# Every run ends with a freshness check (price_age): when the newest real price
-# is older than 48 h the log gets a line starting with "STALE PRICES".
+# torob_prices exits 4 when it finished and wrote its prices but more than
+# --max-failed (5) searches still failed after the retries: the log gets a
+# "TOO MANY FAILED SEARCHES" line and the run still counts as written.
+# After a run that wrote prices (exit 0 or 4), old price snapshots are
+# downsampled (prune_snapshots). Every run ends with a freshness check
+# (price_age): when the newest real price is older than 48 h the log gets a line
+# starting with "STALE PRICES", when under 75% of the catalog has a valid real
+# price one starting with "LOW PRICE COVERAGE".
 param(
     [string]$DelayMs = '8000',
     [string]$Categories = '',
@@ -72,19 +77,24 @@ try {
 & $python @args 2>&1 | ForEach-Object { "$_" } | Out-File -FilePath $log -Append -Encoding utf8
 $code = $LASTEXITCODE
 "exit=$code" | Out-File -FilePath $log -Append -Encoding utf8
+if ($code -eq 4) {
+    "WARNING: TOO MANY FAILED SEARCHES (torob_prices exit=4) - prices that were found are written" |
+        Out-File -FilePath $log -Append -Encoding utf8
+}
 
-# keep the price history small (only after a successful refresh)
-if ($code -eq 0) {
+# keep the price history small (only after a run that wrote prices)
+if ($code -eq 0 -or $code -eq 4) {
     & $python $manage prune_snapshots 2>&1 | ForEach-Object { "$_" } | Out-File -FilePath $log -Append -Encoding utf8
     "prune_snapshots exit=$LASTEXITCODE" | Out-File -FilePath $log -Append -Encoding utf8
 }
 
-# freshness alarm: price_age prints "STALE PRICES: ..." and exits 1 when the
-# newest real price is older than 48 h; a crash of the check itself is logged too
+# freshness alarm: price_age prints "STALE PRICES: ..." / "LOW PRICE COVERAGE: ..."
+# and exits 1 when the newest real price is older than 48 h or too few products
+# have a valid real price; a crash of the check itself is logged too
 $ageLines = @(& $python $manage price_age --max-hours 48 2>&1 | ForEach-Object { "$_" })
 $ageCode = $LASTEXITCODE
 $ageLines | Out-File -FilePath $log -Append -Encoding utf8
-if ($ageCode -ne 0 -and -not ($ageLines -match '^STALE PRICES')) {
+if ($ageCode -ne 0 -and -not ($ageLines -match '^(STALE PRICES|LOW PRICE COVERAGE)')) {
     "STALE PRICES: freshness check failed (price_age exit=$ageCode)" | Out-File -FilePath $log -Append -Encoding utf8
 }
 exit $code

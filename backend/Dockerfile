@@ -19,7 +19,8 @@ USER app
 
 EXPOSE 8000
 
-# 3 worker processes x 8 threads. Each worker keeps its own in-memory catalog;
-# the shared cache (a PostgreSQL table, see `manage.py createcachetable`) holds
-# a version number so every worker rebuilds it when prices change.
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--threads", "8", "--timeout", "60"]
+# Workers / threads / timeouts / max-requests come from gunicorn.conf.py
+# (env: WEB_CONCURRENCY=4, GUNICORN_THREADS=4, ...). Each worker keeps its own
+# in-memory catalog (warmed at worker start); the shared counter table holds a
+# version number so every worker rebuilds it when prices change.
+CMD ["gunicorn", "-c", "gunicorn.conf.py", "config.wsgi:application"]

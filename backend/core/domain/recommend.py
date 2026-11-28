@@ -1,5 +1,21 @@
 """Port of src/lib/domain/recommend.ts (select_cards is pure; run_build reads
-the catalog via core.domain.catalog, imported lazily for Phase C)."""
+the catalog via core.domain.catalog, imported lazily for Phase C).
+
+run_build is deterministic for (catalog, data files, FPS margin, input,
+resolved workloads), so its result is kept in a small per-process LRU
+(BUILD_CACHE_SIZE entries, default 256; 0 = off). The key holds the
+in-process catalog generation (a new one after every rebuild: version bump or
+offer expiry), the data-file stamps, the margin, the canonical JSON of the
+validated input and of the resolved games/apps (steam-<id> games come from
+GameProfile rows). Nothing time-dependent is cached: the time-signed
+explainToken is made by the view for every response.
+"""
+import json
+import threading
+from collections import OrderedDict
+
+from core.datafiles import CACHED_FILES, data_stamp
+from core.env import env_num
 from core.domain.compat import compat_checklist
 from core.domain.explain_template import (
     best_template, build_facts, stretch_template, target_template, value_template,
@@ -201,13 +217,77 @@ def build_is_sample(b: dict) -> bool:
     return False
 
 
+_BUILD_FILES = tuple(sorted(CACHED_FILES))
+
+
+class _Lru:
+    """A tiny thread-safe LRU (OrderedDict + lock)."""
+
+    def __init__(self):
+        self._d: OrderedDict = OrderedDict()
+        self._lock = threading.Lock()
+        self.hits = 0
+        self.misses = 0
+
+    def get(self, key):
+        with self._lock:
+            v = self._d.get(key)
+            if v is None:
+                self.misses += 1
+                return None
+            self._d.move_to_end(key)
+            self.hits += 1
+            return v
+
+    def put(self, key, value, maxsize: int) -> None:
+        with self._lock:
+            self._d[key] = value
+            self._d.move_to_end(key)
+            while len(self._d) > maxsize:
+                self._d.popitem(last=False)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._d.clear()
+            self.hits = self.misses = 0
+
+
+_build_cache = _Lru()
+
+
+def build_cache_size() -> int:
+    v = env_num("BUILD_CACHE_SIZE", 256)
+    return int(v) if (v == v and 0 <= v < 1_000_000) else 256
+
+
+def _canon(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
+
+
 def run_build(input: dict) -> dict:
+    """The /api/build payload (without explainToken). Returns a NEW top-level
+    dict every time (callers add keys to it); the nested values may be shared
+    with the cache and must be treated as read-only."""
     from core.domain.catalog import get_catalog
 
     catalog = get_catalog()
-    daily = input.get("usage") == "daily"
     games = resolve_games(input["games"])
     apps = resolve_apps(input.get("apps") or [])
+    size = build_cache_size()
+    if size <= 0 or catalog.get("gen") is None:
+        return _run_build(catalog, input, games, apps)
+    margin = fps_error_margin()
+    key = (catalog.get("gen"), data_stamp(*_BUILD_FILES), margin, _canon(input), _canon(games), _canon(apps))
+    hit = _build_cache.get(key)
+    if hit is not None:
+        return dict(hit)
+    data = _run_build(catalog, input, games, apps)
+    _build_cache.put(key, data, size)
+    return dict(data)
+
+
+def _run_build(catalog: dict, input: dict, games: list, apps: list) -> dict:
+    daily = input.get("usage") == "daily"
 
     # filters: which RAM / monitor / frame-goal options this selection allows.
     input, flt = effective_input(catalog["products"], input, games, apps)

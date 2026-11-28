@@ -2,21 +2,25 @@
 
   - snapshots older than --delete-days (365) are deleted;
   - snapshots older than --keep-days (30) are downsampled to ONE row per
-    product (or per offer, for a snapshot without a product) per UTC day: the
-    day's lowest in-stock price is kept (the part page plots the daily
-    minimum, so it does not change);
+    product (or per offer, for a snapshot without a product) per local day
+    (Asia/Tehran — the same day the part-page history and torob_prices'
+    one-snapshot-a-day rule use): the day's lowest in-stock price is kept (the
+    part page plots the daily minimum, so it does not change);
   - snapshots that belong to neither a product nor an offer are deleted.
+
+No catalog-version bump: snapshots are not part of the cached catalog (the
+part page reads its history straight from the table).
 
 `--dry-run` only prints what would be deleted. Run by
 backend/scripts/refresh_prices.ps1 after a successful torob_prices.
 """
 from datetime import timedelta
-from datetime import timezone as dt_timezone
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from core.domain.catalog import LOCAL_TZ
 from core.models import PriceSnapshot
 
 BATCH = 1000
@@ -53,7 +57,7 @@ class Command(BaseCommand):
         drop: list[str] = []
         for sid, product_id, offer_id, price, in_stock, taken_at in rows.iterator(chunk_size=BATCH):
             owner = ("p", product_id) if product_id is not None else ("o", offer_id)
-            day = taken_at.astimezone(dt_timezone.utc).date()  # same UTC day as the part-page history
+            day = taken_at.astimezone(LOCAL_TZ).date()  # same local day as the part-page history
             key = (owner, day)
             rank = (not in_stock, price, taken_at, sid)  # in stock first, then the cheapest, then the earliest
             kept = best.get(key)

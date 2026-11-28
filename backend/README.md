@@ -20,7 +20,7 @@ core/
   views.py       8 original endpoints + /api/filters, /api/about, /api/admin/unmatched, /api/health
   schemas.py     Pydantic request models (mirror of the old zod schemas)
   domain/        recommendation engine: fps, psu, compat, generator, frontier,
-                 recommend, upgrade, explain_template, catalog (60s cache + shared version),
+                 recommend, upgrade, explain_template, catalog (TTL until the next offer expiry + shared version),
                  selection (price-sorted part picking), workloads (game/tier/app registry),
                  workload_score (software profiles)
   intent/        Persian rules parser
@@ -31,7 +31,8 @@ core/
   management/commands/  seed, seed_sample_offers, crawl, match, eval_matching, eval_fps,
                  eval_workloads, fetch_game_reqs, torob_prices, prune_snapshots, price_age
   datafiles.py   reads data/*.json; registry files are parsed once per file change (mtime)
-  ratelimit.py   per-IP limits on the shared cache + trusted-proxy client IP
+  ratelimit.py   per-IP limits on the shared counter table + trusted-proxy client IP
+  counters.py    shared counters (rate limits, Steam cap, catalog version): one SQL statement each
   cache_backend.py  DatabaseCache with an atomic incr() (the shared cache)
   middleware.py  one log line per request (method, path, status, ms)
 data/            games, game-tiers, apps, gpu-chips, cpus, gpu-perf-legacy, parts-generic,
@@ -74,8 +75,8 @@ original TS script, so sample prices are bit-identical (see `tests/test_prng.py`
 | `eval_workloads` | Reference-anchor check + software-score MAPE on `data/workload-validation.json` |
 | `fetch_game_reqs` | Fetch Steam recommended specs for `games.json` titles (offline tier data) |
 | `torob_prices` | Real Torob prices for the whole catalog (run from inside Iran; ~72h validity) |
-| `prune_snapshots [--dry-run]` | Price history: older than 30 days -> one row per product per day (the day's minimum); older than 365 days -> deleted |
-| `price_age [--max-hours 48]` | Age of the newest real price; prints `STALE PRICES: ...` and exits 1 when older |
+| `prune_snapshots [--dry-run]` | Price history: older than 30 days -> one row per product per local (Asia/Tehran) day (the day's minimum); older than 365 days -> deleted |
+| `price_age [--max-hours 48] [--min-coverage F]` | Age of the newest real price + coverage (priced/total, oldest valid price); prints `STALE PRICES: ...` / `LOW PRICE COVERAGE: ...` and exits 1 when stale or coverage < `PRICE_COVERAGE_MIN` (0.75) |
 
 Prices come from `torob_prices` (the scheduled task "Torobchin price refresh" runs
 `scripts/refresh_prices.ps1` daily: torob_prices, then prune_snapshots after a successful run,
@@ -170,8 +171,12 @@ For every catalog product the command stores ONE Torob listing as the price basi
    every price snapshot also stores its product, so neither a new listing nor a pruned offer loses
    the part page's price history. The whole write phase is one transaction; afterwards the shared
    catalog version is bumped so every API worker rebuilds its catalog within ~5 s.
+   A snapshot is written whenever the price/listing changes and in any case once per product per
+   local day (Asia/Tehran), so the part page's 30-day chart has a point every day.
 7. Searches that fail (Torob's HTTP 490 / network) are repeated: `--retries N` after `--retry-wait-min M`
-   minutes each (default 0 = off).
+   minutes each (default 0 = off). When more than `--max-failed` (default 5) searches still failed,
+   the command writes what it found and then exits with **code 4** (`TOO MANY FAILED SEARCHES` on
+   stderr); `scripts/refresh_prices.ps1` logs it, still prunes, and still runs `price_age`.
 
 Run it from inside Iran at least every 3 days (`OFFER_MAX_AGE_HOURS`; daily is right). Torob limits bursts with
 HTTP 490 and the quota depends on what the IP did in the last hour or so, not only on the delay: a daily run
@@ -249,34 +254,86 @@ clamped, not rejected (`/build?budget=80` → 150).
   Empty or `change-me` token = admin disabled. `POST /api/admin/match` also requires
   `Content-Type: application/json`; an unknown `offerId` is `404 {"error":"not_found"}`.
 - **Shared cache**: `CACHES["default"]` is a PostgreSQL table (`django_cache`, created by
-  migration 0008 and by `manage.py createcachetable`): rate-limit counters, the `/api/explain`
-  cache, the Steam live-lookup cap and `catalog:version`. `CACHES["local"]` is per process.
-- **Catalog**: each worker keeps its catalog in memory (60 s), checks `catalog:version` at most
-  every 5 s (bumped by `torob_prices`, `seed`, `seed_sample_offers`, admin match) and, while one
-  thread rebuilds, the others keep serving the previous catalog.
+  migration 0008 and by `manage.py createcachetable`): the `/api/explain` and `/api/intent` LLM
+  answer caches and the Steam pacing stamp. `CACHES["local"]` is per process.
+- **Shared counters** (`core_sharedcounter`, migration 0009, `core/counters.py`): rate-limit
+  windows (`rl:<scope>:<ip>`), the Steam live-lookup cap (`rl:steam:global`) and
+  `catalog:version`. Each update is ONE statement (`INSERT ... ON CONFLICT DO UPDATE ... RETURNING
+  n`; an ended window restarts at 1 in the same statement), instead of the 7-8 round trips of
+  `cache.add` + `cache.incr`. Ended windows are deleted at most every 10 min per process; the
+  version row has no expiry, so no cache culling can drop it.
+- **Catalog**: each worker keeps its catalog in memory, checks `catalog:version` at most every 5 s
+  and, while one thread rebuilds, the others keep serving the previous catalog. **Rule: every
+  command or view that changes products, offers or matches bumps the version** (`torob_prices`,
+  `seed`, `seed_sample_offers`, `crawl`, `match`, admin match; `prune_snapshots` only touches
+  history, which is not cached). Since only offer expiry is time-dependent, the TTL runs until the
+  next valid offer expires (+1 s), capped at `CATALOG_TTL_MAX_S` (600) and at least 5 s. Each
+  gunicorn worker builds its catalog at start (`post_worker_init` in `gunicorn.conf.py`).
+  `/api/meta` `stats.products` and `/api/about` come from the catalog / are cached per catalog
+  build (no COUNTs per hit).
+- **Build result cache**: `run_build` keeps up to `BUILD_CACHE_SIZE` (256; 0 = off) results per
+  process, keyed by the catalog build, the data-file stamps, `FPS_ERROR_MARGIN`, the validated
+  input and the resolved games/apps. `explainToken` is signed per response, never cached.
+  `/api/build/alternatives` is not cached.
+- **Requests**: duplicate ids in `games` / `apps` are dropped (first wins), never rejected. Bodies
+  over 64 KB -> `413 {"error":"too_large"}`; unknown paths -> `404 {"error":"not_found"}`; any
+  unhandled error -> `500 {"error":"server"}` (JSON, never HTML). Responses are gzip-compressed when
+  the client sends `Accept-Encoding: gzip`.
+- **Swap-a-part errors** (`/api/build/custom`, `/api/build/alternatives`): `400 {"error":"invalid",
+  "reason":<code>,"part":<category|null>}`; codes `unknown`, `unpriced`, `unusable`, `missing`,
+  `below-limits` (the request's RAM / VRAM / SSD / vendor limits, now also checked for the given
+  parts), `incompatible` (`part` = the part that breaks it: `motherboard`, `psu`, `cooler`, `case`).
+  Schema errors stay `400 {"error":"invalid"}`.
+- **Upgrade**: GPU candidates obey the selected apps' hard limits (min VRAM, required vendor —
+  `generator.hard_constraints`); when the current RAM is below an app's `ramGb` every result
+  carries a «رم فعلی (...) ... کم است» warning. Games-only upgrades are unchanged.
 - **Offer validity** is the same for every shop: in stock, price > 0, seen within
   `OFFER_MAX_AGE_HOURS` (72) — sample shops included. Only the `estimated` pseudo-shop
   (`seed_sample_offers --only-generic`, MSRP-based prices flagged `isEstimated`) never expires.
   `/api/parts/<id>` lists no expired offer (each row has `lastSeenAt`), `/api/meta` `stats`
   counts valid offers and the shops that have them.
 - **`GET /api/health`**: `200 {"ok":true,"db":true,"newestPriceAt":<iso|null>,"priceAgeHours":
-  <number|null>,"stale":<bool>}` (`stale` = no real price or older than 48 h) or
-  `503 {"ok":false,"db":false}`. One aggregate query, no auth (compose healthcheck uses it).
+  <number|null>,"stale":<bool>,"pricedProducts":<int>,"totalProducts":<int>,"coverage":<0..1>,
+  "coverageLow":<bool>,"oldestValidPriceAt":<iso|null>,"oldestValidPriceAgeHours":<number|null>}`
+  (`stale` = no real price or older than 48 h; `totalProducts` = products whose chip/CPU is not
+  legacy, `pricedProducts` = those with a valid real offer, `coverageLow` = coverage <
+  `PRICE_COVERAGE_MIN` (0.75); `oldestValid*` = the oldest real offer still in use) or
+  `503 {"ok":false,"db":false}`. Three aggregate queries, no auth (compose healthcheck uses it).
+- **Part history** (`/api/parts/<id>` `history`): the daily in-stock minimum per local
+  (Asia/Tehran) day over 30 days, aggregated in SQL on `(product, taken_at)`; the first point is
+  the price in effect at the window start (the last snapshot before it, if in stock). Migration
+  0010 copied the offer's product into old snapshots that had none.
 - **Part rows** (`cards[].parts[]`, `results[].parts[]`) carry `offerTitle`: the chosen real
   listing's title, `null` for sample/estimated prices. `GET /api/parts?q=` searches product
   names (trimmed, max 80 chars, case-insensitive substring, Persian/Arabic digits and ي/ى/ك
   normalised on both sides).
 - **Upgrade**: an unknown `cpuId` / `gpuChipId` is `400 {"error":"invalid"}` (validated against
   `data/cpus.json` / `data/gpu-chips.json`, the same files `/api/meta` lists).
-- **LLM**: one overall wall-clock deadline per call (12 s; `LLM_MAX_CONCURRENCY` worker threads,
-  default 8); every failure is logged with status, latency and error class (never the key or the
+- **LLM**: intent answers are cached for 1 day (shared cache, key = sha256 of the normalised text +
+  the prompt files' stamps + model). Circuit breaker per process: after `LLM_BREAKER_FAILURES` (3)
+  consecutive failed calls the LLM is skipped for `LLM_BREAKER_OPEN_S` (60 s) and the rules /
+  template fallback answers at once. One overall wall-clock deadline per call (12 s;
+  `LLM_MAX_CONCURRENCY` worker threads, default 8); every failure is logged with status, latency and error class (never the key or the
   prompt). The intent prompt is rebuilt when games/tiers/apps JSON change; the LLM's
   `budgetToman` / `targetFps` are rounded and clamped to the request schema ranges. A template
   explain answer (all cards failed the number guard) is cached for 10 minutes.
 - **Steam live lookup**: one 3 s deadline covers pacing, both requests and reading; responses
-  over 2 MB are abandoned while streaming; the 20/min cap is global (shared cache).
+  over 2 MB are abandoned while streaming; the 20/min cap is global (shared counter) and is checked
+  only after the 30-day search cache (cache hits cost no quota); a cached search hit whose details
+  never arrived fetches only the details.
 - **Logging**: everything to stdout, level `DJANGO_LOG_LEVEL` (INFO); one line per request.
 - **Docker**: the image installs `requirements.txt` only and runs as the unprivileged `app` user.
+- **gunicorn** (`gunicorn.conf.py`, used by the Dockerfile CMD and the compose command):
+  `WEB_CONCURRENCY` workers (4) x `GUNICORN_THREADS` (4, gthread), `GUNICORN_TIMEOUT` (60),
+  `GUNICORN_MAX_REQUESTS` (1000) + `GUNICORN_MAX_REQUESTS_JITTER` (100), heartbeat in `/dev/shm`,
+  request log from the middleware as before, catalog warm-up per worker. Builds are CPU-bound
+  (GIL), so processes, not threads, add throughput.
+- **Database connections**: psycopg pool per process (`psycopg[pool]`, `CONN_MAX_AGE=0`):
+  `DB_POOL_MIN_SIZE` (1 for commands; `GUNICORN_THREADS` under gunicorn, opened at worker start),
+  `DB_POOL_MAX_SIZE` (`GUNICORN_THREADS` + 2 = 6), `DB_POOL_TIMEOUT_S` (10);
+  keep `WEB_CONCURRENCY x DB_POOL_MAX_SIZE` well under `max_connections` (100). `DB_POOL=0` turns
+  it off. `DB_CONNECT_TIMEOUT_S` (5) and `DB_STATEMENT_TIMEOUT_MS` (5000; 0 = off — compose runs
+  `migrate` with 0).
 - **Optional**: `DJANGO_BEHIND_HTTPS_PROXY=1` (only behind a TLS proxy that sets
   `X-Forwarded-Proto`) enables `SECURE_PROXY_SSL_HEADER` and secure session/CSRF cookies.
 

@@ -28,10 +28,13 @@ services:
       DJANGO_DEBUG: "0"
     # `exec` makes gunicorn PID 1 so `docker compose stop` reaches it with SIGTERM
     # (graceful worker shutdown) instead of killing it after the 10s timeout.
+    # Server settings live in backend/gunicorn.conf.py (env: WEB_CONCURRENCY,
+    # GUNICORN_THREADS, DB_POOL_MAX_SIZE, ...). migrate runs without the 5 s
+    # statement timeout the API uses (an index build may take longer).
     command: >
-      sh -c "python manage.py migrate &&
+      sh -c "DB_STATEMENT_TIMEOUT_MS=0 python manage.py migrate &&
              python manage.py createcachetable &&
-             exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --threads 8 --timeout 60"
+             exec gunicorn -c gunicorn.conf.py config.wsgi:application"
     depends_on:
       db:
         condition: service_healthy

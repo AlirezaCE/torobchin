@@ -8,6 +8,7 @@ from core.crawler.jsonld import parse_product_page
 from core.crawler.parse_price import parse_price
 from core.crawler.robots import load_robots
 from core.datafiles import read_data
+from core.domain.catalog import bump_catalog_version
 from core.models import Offer, PriceSnapshot, Shop
 
 
@@ -116,3 +117,5 @@ class Command(BaseCommand):
                 f"[{shop['id']}] done: discovered={len(urls)} fetched={fetched} parsed={parsed} failed={failed} "
                 f"newOffers={new_offers} priceChanges={price_changes} skippedByRobots={skipped_robots}"
             )
+            # offers changed: every API worker rebuilds its catalog (its TTL is long)
+            bump_catalog_version()

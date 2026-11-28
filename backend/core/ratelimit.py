@@ -1,8 +1,9 @@
-"""Per-IP rate limiter on top of the SHARED cache (DatabaseCache).
+"""Per-IP rate limiter on top of the SHARED counter table (core.counters).
 
-Fixed 60-second window per (scope, ip). The counter lives in the shared cache,
-so the limit holds across all gunicorn workers; `cache.add(key, 0, ttl)` +
-`cache.incr(key)` is atomic (core.cache_backend locks the row).
+Fixed 60-second window per (scope, ip), starting with the client's first
+request. The counter is a row of the shared counter table (core.counters), so
+the limit holds across all gunicorn workers; counting is ONE atomic SQL
+statement (INSERT ... ON CONFLICT DO UPDATE ... RETURNING).
 
 client_ip() trusts X-Forwarded-For only as far as the chain of TRUSTED proxies
 reaches (settings.TRUSTED_PROXY_CIDRS): the entries are read from the RIGHT,
@@ -15,7 +16,8 @@ import logging
 from functools import lru_cache
 
 from django.conf import settings
-from django.core.cache import cache
+
+from core import counters
 
 logger = logging.getLogger(__name__)
 
@@ -82,17 +84,12 @@ def client_ip(request) -> str:
 
 
 def _count(key: str) -> int:
-    cache.add(key, 0, timeout=WINDOW_SECONDS)  # creates the key only if missing
-    try:
-        return cache.incr(key)
-    except ValueError:  # the key expired between add() and incr()
-        cache.set(key, 1, timeout=WINDOW_SECONDS)
-        return 1
+    return counters.hit(key, WINDOW_SECONDS)
 
 
 def is_rate_limited(request, scope: str, limit: int | None = None) -> bool:
     """Count this request; return True if the client is over the limit.
-    The default limit is RATE_LIMIT_PER_MINUTE (the LLM endpoints). A cache
+    The default limit is RATE_LIMIT_PER_MINUTE (the LLM endpoints). A counter
     failure never blocks the request (fail open, logged)."""
     if limit is None:
         limit = settings.RATE_LIMIT_PER_MINUTE
@@ -108,7 +105,7 @@ def failures_exceeded(request, scope: str, limit: int) -> bool:
     """True if this client already has `limit` recorded failures in the
     current window (does NOT count this request)."""
     try:
-        return int(cache.get(f"rl:{scope}:{client_ip(request)}", 0) or 0) >= limit
+        return counters.peek(f"rl:{scope}:{client_ip(request)}") >= limit
     except Exception:
         logger.exception("failure counter unavailable (scope=%s)", scope)
         return False

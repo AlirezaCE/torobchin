@@ -2,6 +2,9 @@
 (games.json + game-tiers.json + apps.json) and rebuilt whenever one of those
 files changes, so adding a game or a tier needs no prompt edit and no restart.
 Unknown ids in the answer are dropped, never fatal (plan §6.2)."""
+import copy
+import hashlib
+import logging
 import math
 import threading
 from typing import Literal
@@ -12,7 +15,9 @@ from core.budget import BUILD_BUDGET_MAX_M, BUILD_BUDGET_MIN_M, UPGRADE_BUDGET_M
 from core.datafiles import data_stamp, read_data
 from core.format_fa import js_round
 from core.domain.workloads import tier_ids
-from core.llm.client import chat_json, llm_enabled
+from core.llm.client import LLM_MODEL, chat_json, llm_enabled
+
+logger = logging.getLogger(__name__)
 
 MAX_TOTAL_GAMES = 3
 MAX_TOTAL_APPS = 3
@@ -135,6 +140,41 @@ def _sanitize(v: LlmIntent) -> dict:
     data["games"] = games
     data["unknownGames"] = unknown[:room]
     data["apps"] = apps[:MAX_TOTAL_APPS]
+    return data
+
+
+# LLM intent answers are cached for 1 day in the shared cache (temperature 0:
+# the same text and prompt give the same answer). The key covers the
+# normalised text, the prompt's source files and the model.
+INTENT_CACHE_SECONDS = 60 * 60 * 24
+
+
+def intent_cache_key(text: str) -> str:
+    norm = " ".join(text.split()).casefold()
+    stamp = repr((data_stamp(*_PROMPT_FILES), LLM_MODEL))
+    return "intent:" + hashlib.sha256(f"{stamp}|{norm}".encode("utf-8")).hexdigest()
+
+
+def llm_parse_intent_cached(text: str) -> dict | None:
+    """llm_parse_intent() through the shared cache. Only real answers are
+    cached (a failed/timed-out call is not, so the next request tries again).
+    A cache error never breaks intent parsing."""
+    from django.core.cache import cache
+
+    try:
+        key = intent_cache_key(text)
+        hit = cache.get(key)
+    except Exception:
+        logger.warning("intent cache unavailable", exc_info=True)
+        key, hit = None, None
+    if hit is not None:
+        return copy.deepcopy(hit)
+    data = llm_parse_intent(text)
+    if data is not None and key is not None:
+        try:
+            cache.set(key, data, INTENT_CACHE_SECONDS)
+        except Exception:
+            logger.warning("intent cache write failed", exc_info=True)
     return data
 
 

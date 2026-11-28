@@ -8,7 +8,17 @@ gpuVendor mode "require" removes other vendors entirely.
 Scoring (plan §8.3): games-only builds keep the exact old mean-FPS score.
 When at least one app is selected the build score is the mean of Amdahl app
 scores and 100-anchored game scores (scoreKind "index").
+
+Speed (output unchanged): inside one generate_builds call the PSU pick is
+memoised by required wattage and the case pick by (board form factor, GPU
+length, cooler height or none) — exactly the inputs of the predicates, so the
+first-match scan over the same price-sorted list returns the same product.
+The CPU platforms (board + RAM + cooler per CPU) depend only on the catalog
+and the RAM minimum, so they are memoised per catalog (identity of its
+`byPrice` dict) and RAM minimum. No dominated-product pruning: it could change
+which of two equal-score builds wins a tie, so it is left out.
 """
+import threading
 from core.domain.compat import cooler_fits_case, cooler_fits_cpu, gpu_fits_case, mobo_fits_case, needs_cooler
 from core.domain.fps import mean_fps, overall_limiter, predict_game_fps
 from core.domain.psu import required_psu_w
@@ -84,36 +94,36 @@ def generate_builds(products: list, req: dict, games: list, apps: list, margin: 
 
     selected_games = selected_games_of(req, games)
 
-    platforms: list[dict] = []
-    for cpu in cpus:
-        cpu_model = cpu["cpuModel"]
-        best_option = cheapest_platform(cpu_model, mobos, rams, ram_min_gb)
-        if best_option is None:
-            continue  # no compatible mobo+ram -> skip CPU
-        cooler = None
-        if needs_cooler(cpu, cpu_model):
-            cooler = cheapest(coolers, lambda c: cooler_fits_cpu(c, cpu_model))
-            if cooler is None:
-                continue  # cooler needed but none -> skip CPU
-        platforms.append({"cpu": cpu, "mobo": best_option["mobo"], "ram": best_option["ram"], "cooler": cooler})
+    platforms = _platforms(cpus, mobos, rams, coolers, ram_min_gb, by_price_cat)
 
+    psu_for: dict = {}  # required watts -> cheapest PSU (or None)
+    case_for: dict = {}  # (form factor, gpu length, cooler height | None) -> cheapest case (or None)
     builds: list[dict] = []
     for gpu in gpus:
         chip = gpu["gpuChip"]
+        gpu_len = gpu.get("lengthMm") or 0
         for platform in platforms:
             cpu_model = platform["cpu"]["cpuModel"]
             need = required_psu_w(cpu_model["powerW"], chip["boardPowerW"])
-            psu = cheapest(psus, lambda p: (p.get("watt") or 0) >= need)
+            if need in psu_for:
+                psu = psu_for[need]
+            else:
+                psu = psu_for[need] = cheapest(psus, lambda p: (p.get("watt") or 0) >= need)
             if psu is None:
                 continue
-            kase = cheapest(
-                cases,
-                lambda c: (
-                    mobo_fits_case(platform["mobo"], c)
-                    and gpu_fits_case(gpu, c)
-                    and (platform["cooler"] is None or cooler_fits_case(platform["cooler"], c))
-                ),
-            )
+            mobo, cooler = platform["mobo"], platform["cooler"]
+            ckey = (mobo.get("formFactor") or "", gpu_len, None if cooler is None else (cooler.get("heightMm") or 0))
+            if ckey in case_for:
+                kase = case_for[ckey]
+            else:
+                kase = case_for[ckey] = cheapest(
+                    cases,
+                    lambda c: (
+                        mobo_fits_case(mobo, c)
+                        and gpu_fits_case(gpu, c)
+                        and (cooler is None or cooler_fits_case(cooler, c))
+                    ),
+                )
             if kase is None:
                 continue
 
@@ -131,6 +141,47 @@ def generate_builds(products: list, req: dict, games: list, apps: list, margin: 
                 parts, need, req, selected_games, apps, margin, f"{gpu['id']}|{platform['cpu']['id']}",
             ))
     return builds
+
+
+# (catalog byPrice dict, {ram_min_gb: platforms}) — only for the catalog's own
+# lists (callers that pass no `by_price_cat` build theirs per call)
+_platform_memo: tuple = (None, {})
+_platform_lock = threading.Lock()
+
+
+def _platforms(cpus: list, mobos: list, rams: list, coolers: list, ram_min_gb: int,
+               by_price_cat: dict | None) -> list[dict]:
+    """[{cpu, mobo, ram, cooler}] — the cheapest board + RAM (+ cooler when the
+    box has none) per CPU, in CPU order; CPUs without one are skipped."""
+    if by_price_cat is not None:
+        memo_src, memo = _platform_memo
+        if memo_src is by_price_cat and ram_min_gb in memo:
+            return memo[ram_min_gb]
+    platforms: list[dict] = []
+    for cpu in cpus:
+        cpu_model = cpu["cpuModel"]
+        best_option = cheapest_platform(cpu_model, mobos, rams, ram_min_gb)
+        if best_option is None:
+            continue  # no compatible mobo+ram -> skip CPU
+        cooler = None
+        if needs_cooler(cpu, cpu_model):
+            cooler = cheapest(coolers, lambda c: cooler_fits_cpu(c, cpu_model))
+            if cooler is None:
+                continue  # cooler needed but none -> skip CPU
+        platforms.append({"cpu": cpu, "mobo": best_option["mobo"], "ram": best_option["ram"], "cooler": cooler})
+    if by_price_cat is not None:
+        _remember_platforms(by_price_cat, ram_min_gb, platforms)
+    return platforms
+
+
+def _remember_platforms(by_price_cat: dict, ram_min_gb: int, platforms: list) -> None:
+    global _platform_memo
+    with _platform_lock:
+        src, memo = _platform_memo
+        if src is not by_price_cat:
+            memo = {}
+            _platform_memo = (by_price_cat, memo)
+        memo[ram_min_gb] = platforms
 
 
 def score_build(parts: dict, need: int, req: dict, selected_games: list, apps: list, margin: float,

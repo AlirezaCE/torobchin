@@ -3,7 +3,7 @@ strict mode so JSON strings/bools are rejected like zod; field names use the
 camelCase JSON keys directly. Extra keys are ignored (zod strips)."""
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from core.budget import (
     BUILD_BUDGET_MAX_M,
@@ -19,6 +19,12 @@ Res = Literal["1080p", "1440p"]
 # The pattern only checks the shape; existence is checked by the registry below
 # so adding a game to games.json needs no code change.
 WorkloadId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]{2,40}$")]
+
+
+def _dedupe(ids: list[str]) -> list[str]:
+    """Drop repeated ids, first occurrence wins (a link with "warzone" three
+    times must not triple its weight; it is still accepted)."""
+    return list(dict.fromkeys(ids))
 
 
 def _check_resolvable(gids: list[str]) -> None:
@@ -50,6 +56,8 @@ class BuildRequest(BaseModel):
     # what the system is for (home form step 1). "daily" = no graphics card,
     # the only case where games and apps may both be empty. None = old clients.
     usage: Literal["gaming", "work", "daily"] | None = None
+
+    _dedupe_ids = field_validator("games", "apps")(_dedupe)
 
     @model_validator(mode="after")
     def _workloads_resolvable(self):
@@ -112,6 +120,8 @@ class UpgradeRequest(BaseModel):
     games: list[WorkloadId] = Field(default_factory=list, max_length=3)
     apps: list[WorkloadId] = Field(default_factory=list, max_length=3)
     resolution: Res
+
+    _dedupe_ids = field_validator("games", "apps")(_dedupe)
 
     @model_validator(mode="after")
     def _workloads_resolvable(self):

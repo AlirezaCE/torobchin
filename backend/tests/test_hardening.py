@@ -14,7 +14,8 @@ from django.test import Client, RequestFactory, override_settings
 from django.utils import timezone
 
 from core.domain import catalog as catalog_mod
-from core.models import Offer, PriceSnapshot, Product, Shop
+from core import counters
+from core.models import Offer, PriceSnapshot, Product, SharedCounter, Shop
 from core.ratelimit import client_ip
 from test_api_smoke import BUILD_BODY, M, _fresh_cache, seeded  # noqa: F401  (pytest fixtures)
 
@@ -229,7 +230,11 @@ def test_health(seeded, monkeypatch):
 
     Offer.objects.filter(shop__is_sample=False).delete()
     data = c.get("/api/health").json()
-    assert data == {"ok": True, "db": True, "newestPriceAt": None, "priceAgeHours": None, "stale": True}
+    assert data == {
+        "ok": True, "db": True, "newestPriceAt": None, "priceAgeHours": None, "stale": True,
+        "pricedProducts": 0, "totalProducts": 7, "coverage": 0.0, "coverageLow": True,
+        "oldestValidPriceAt": None, "oldestValidPriceAgeHours": None,
+    }
 
     def boom():
         raise RuntimeError("db down")
@@ -309,7 +314,7 @@ def test_catalog_version_bump_rebuilds_other_workers(seeded):
     first = catalog_mod.get_catalog()
     assert catalog_mod.get_catalog() is first  # cached
     # another worker (torob_prices / seed / admin) bumped the shared version
-    cache.set(catalog_mod.VERSION_KEY, 12345, timeout=None)
+    SharedCounter.objects.update_or_create(key=catalog_mod.VERSION_KEY, defaults={"n": 12345, "expires": None})
     catalog_mod._cache["checked"] = 0.0  # pretend the check interval passed
     second = catalog_mod.get_catalog()
     assert second is not first
@@ -329,12 +334,12 @@ def test_catalog_rebuild_does_not_block_other_threads(seeded):
 
 def test_admin_match_bumps_catalog_version(seeded, monkeypatch):
     monkeypatch.setenv("ADMIN_TOKEN", "test-token")
-    before = cache.get(catalog_mod.VERSION_KEY, 0)
+    before = counters.peek(catalog_mod.VERSION_KEY)
     offer = Offer.objects.filter(match_method="manual").first()
     res = Client().post("/api/admin/match", data={"offerId": offer.id, "productId": None, "ignore": True},
                         content_type="application/json", headers={"x-admin-token": "test-token"})
     assert res.status_code == 200
-    assert cache.get(catalog_mod.VERSION_KEY) == before + 1
+    assert counters.peek(catalog_mod.VERSION_KEY) == before + 1
 
 
 def test_shared_cache_incr_is_a_database_counter(db):
@@ -477,7 +482,7 @@ def test_price_age(seeded):
         title="fresh", price_toman=12 * M, in_stock=True, match_method="manual", match_confidence=1,
     )
     out = io.StringIO()
-    call_command("price_age", "--max-hours", "48", stdout=out)
+    call_command("price_age", "--max-hours", "48", "--min-coverage", "0", stdout=out)
     assert out.getvalue().startswith("prices ok")
 
 

@@ -209,7 +209,9 @@ def test_invalid_part_sets_are_400(seeded_catalog):
             payload = body if body is None or path.endswith("custom") else {**body, "category": "gpu"}
             res = _post(path, payload)
             assert res.status_code == 400, (path, body)
-            assert res.json() == {"error": "invalid"}
+            # schema errors: the plain contract; part-set errors also carry a reason
+            assert res.json()["error"] == "invalid"
+            assert set(res.json()) in ({"error"}, {"error", "reason", "part"})
     assert _alternatives(GAMING, parts, "motherboard").status_code == 400  # follows the CPU
     assert Client().get("/api/build/custom").status_code == 405
     # only valid offers count: once every offer of the GPU is stale (older

@@ -219,6 +219,23 @@ class GameSearchCache(models.Model):
         return self.query
 
 
+class SharedCounter(models.Model):
+    """Small counters shared by every worker, each updated by ONE atomic SQL
+    statement (core.counters): the per-IP rate-limit windows, the Steam
+    live-lookup cap and the catalog version. `expires` NULL = never expires
+    (the catalog version); expired window rows are deleted now and then."""
+
+    key = models.CharField(max_length=200, primary_key=True)
+    n = models.BigIntegerField(default=0)
+    expires = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["expires"], name="core_counter_expires_idx")]
+
+    def __str__(self) -> str:
+        return f"{self.key}={self.n}"
+
+
 class UnknownGameTitle(models.Model):
     """Counter of LLM unknown-titles that could NOT be resolved via Steam and
     fell back to a tier guess — so frequent ones can be curated by hand. Only

@@ -25,12 +25,22 @@ title, price) when the chosen listing changes, so its id and price history
 stay. The whole write phase is one transaction; price snapshots also carry
 the product, so even a deleted (pruned / superseded) offer leaves its history
 behind. Afterwards the shared catalog version is bumped so every API worker
-rebuilds its catalog."""
+rebuilds its catalog.
+
+Snapshots: one is written whenever the price (or listing) changes, and in any
+case once per product per local day (Asia/Tehran), so the part page's 30-day
+chart has a point every day even while the price stands still.
+
+Exit code: 0 = done; 4 (FAILED_EXIT_CODE) = the run finished and wrote what it
+found, but more than --max-failed searches (default 5) still failed after the
+retries — backend/scripts/refresh_prices.ps1 logs it and still prunes."""
 import re
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import httpx
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, transaction
 from django.utils import timezone
 
@@ -53,6 +63,13 @@ from core.normalize import normalize_text
 SEARCH_URL = "https://api.torob.com/v4/base-product/search/"
 TOROB_HOME = "https://torob.com"
 SHOP_ID = "torob"
+FAILED_EXIT_CODE = 4
+LOCAL_TZ = ZoneInfo("Asia/Tehran")
+
+
+def local_day_start(now: datetime) -> datetime:
+    """Start (00:00 Asia/Tehran) of the local day `now` falls in, as an aware datetime."""
+    return now.astimezone(LOCAL_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
 
 ALL_CATEGORIES = ("gpu", "cpu", "motherboard", "ram", "psu", "case", "ssd", "cooler")
 PART_CATEGORIES = ("motherboard", "ram", "psu", "case", "ssd", "cooler")
@@ -429,6 +446,10 @@ class Command(BaseCommand):
             help="how many times searches that failed (Torob HTTP 490 / network) are repeated after a cool-down",
         )
         parser.add_argument("--retry-wait-min", type=int, default=20, help="cool-down before each retry, in minutes")
+        parser.add_argument(
+            "--max-failed", type=int, default=5,
+            help=f"exit with code {FAILED_EXIT_CODE} when more searches than this still failed after the retries",
+        )
 
     def handle(self, *args, **options) -> None:
         delay_ms = options["delay_ms"]
@@ -513,6 +534,7 @@ class Command(BaseCommand):
                 f"dry-run: {len(fetched)} listings found, {len(missed)} missed, "
                 f"{len(failed)} search failures — nothing written"
             )
+            self._check_failed(failed, options["max_failed"])
             return
 
         counts = {"created": 0, "updated": 0, "snapshots": 0, "pruned": 0, "sample": 0, "skipped": 0}
@@ -529,6 +551,15 @@ class Command(BaseCommand):
             f"sampleOffersDeleted={counts['sample']} (categories: {','.join(sorted(searched))})"
             + (f" writeSkipped={counts['skipped']}" if counts["skipped"] else "")
         )
+        self._check_failed(failed, options["max_failed"])
+
+    def _check_failed(self, failed: list, max_failed: int) -> None:
+        if len(failed) > max(0, max_failed):
+            raise CommandError(
+                f"TOO MANY FAILED SEARCHES: {len(failed)} > --max-failed {max_failed} "
+                "(Torob limit / network); the rest was written",
+                returncode=FAILED_EXIT_CODE,
+            )
 
     def _write(self, fetched, unchecked, searched, keep_sample: bool, counts: dict) -> None:
         # A stored Torob offer must not outlive its validity: if its listing is
@@ -615,7 +646,11 @@ class Command(BaseCommand):
             target.last_seen_at = now
             target.save(update_fields=["url", "product", "title", "price_toman", "in_stock", "image_url", "last_seen_at"])
             counts["updated"] += 1
-            if changed:
+            # an unchanged price still gets its one snapshot of the (local) day,
+            # so the 30-day chart is never empty while a price stands still
+            if changed or not PriceSnapshot.objects.filter(
+                product_id=pid, taken_at__gte=local_day_start(now), taken_at__lte=now,
+            ).exists():
                 PriceSnapshot.objects.create(offer=target, product_id=pid, price_toman=best["price"], in_stock=True, taken_at=now)
                 counts["snapshots"] += 1
         # one price basis per product: drop its other torob offers (history stays)

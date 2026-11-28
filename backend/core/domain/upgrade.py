@@ -3,6 +3,7 @@ from core.datafiles import read_data
 from core.domain.compat import cooler_fits_cpu, needs_cooler
 from core.domain.explain_template import upgrade_facts, upgrade_template
 from core.domain.fps import fps_error_margin, mean_fps, overall_limiter, predict_game_fps
+from core.domain.generator import hard_constraints
 from core.domain.psu import required_psu_w
 from core.domain.recommend import part_row
 from core.domain.selection import cheapest, sorted_categories
@@ -10,6 +11,30 @@ from core.domain.workload_score import app_score, game_score
 from core.domain.workloads import resolve_apps, resolve_games
 from core.fa import fa
 from core.format_fa import js_round, to_fa_digits
+
+
+# Internal warning codes. Warnings travel as (code, text) pairs inside this
+# module so the "both" option can drop its parts' own PSU warnings by CODE
+# (not by the Persian wording); the response still carries only the texts.
+W_PSU_ADDED = "psu-added"
+W_PSU_ASSUMED = "psu-assumed"
+W_CASE_UNKNOWN = "case-unknown"
+W_BIOS = "bios"
+W_COOLER = "cooler"
+W_RAM_REPLACED = "ram-replaced"
+W_RAM_LOW = "ram-low"
+
+
+def _texts(warnings: list[tuple[str, str]]) -> list[str]:
+    return [text for _code, text in warnings]
+
+
+def gpu_meets_app_limits(chip: dict, limits: dict) -> bool:
+    """The apps' hard GPU limits (generator.hard_constraints: min VRAM, a
+    required vendor) — the same rule the build generator applies."""
+    return (chip.get("vramGb") or 0) >= limits["vramMin"] and (
+        limits["requiredVendor"] is None or chip.get("vendor") == limits["requiredVendor"]
+    )
 
 
 class UnknownPartId(ValueError):
@@ -35,7 +60,17 @@ def run_upgrade(req: dict) -> dict:
 
     psu_w = req["psuW"] if req["psuW"] is not None else 450
     psu_assumed = req["psuW"] is None
-    base_warnings = [fa["upgrade"]["warn"]["psuAssumed"]] if psu_assumed else []
+    base_warnings: list[tuple[str, str]] = [(W_PSU_ASSUMED, fa["upgrade"]["warn"]["psuAssumed"])] if psu_assumed else []
+    # the apps' hard limits (min VRAM / required GPU vendor) filter the GPU
+    # candidates like they filter build GPUs; games add no hard GPU limit
+    # (vramMin 0, no vendor), so games-only upgrades are unchanged
+    limits = hard_constraints({"ram32": False, "ramGb": None}, [], selected_apps)
+    ram_need = max((a.get("ramGb") or 0 for a in selected_apps), default=0)
+    if ram_need and req["ramGb"] < ram_need:
+        need_app = next(a for a in selected_apps if (a.get("ramGb") or 0) == ram_need)
+        base_warnings.append((W_RAM_LOW, fa["upgrade"]["warn"]["ramLow"](
+            to_fa_digits(req["ramGb"]), need_app["nameFa"], to_fa_digits(ram_need),
+        )))
 
     def predict(gpu: dict, cpu: dict) -> list:
         return [
@@ -92,18 +127,20 @@ def run_upgrade(req: dict) -> dict:
         chip = gpu["gpuChip"]
         if chip["perfIndex"] <= current_gpu["perfIndex"]:
             continue
+        if not gpu_meets_app_limits(chip, limits):
+            continue
         if req["caseMaxGpuMm"] is not None and (gpu.get("lengthMm") or 0) > req["caseMaxGpuMm"]:
             continue
-        warnings: list[str] = []
+        warnings: list[tuple[str, str]] = []
         if req["caseMaxGpuMm"] is None and (gpu.get("lengthMm") or 0) > 300:
-            warnings.append(fa["upgrade"]["warn"]["caseUnknown"](to_fa_digits(gpu.get("lengthMm") or 0)))
+            warnings.append((W_CASE_UNKNOWN, fa["upgrade"]["warn"]["caseUnknown"](to_fa_digits(gpu.get("lengthMm") or 0))))
         need = required_psu_w(current_cpu["powerW"], chip["boardPowerW"])
         psu = None
         if need > psu_w:
             psu = cheapest(psus, lambda p: (p.get("watt") or 0) >= need)
             if psu is None:
                 continue
-            warnings.append(fa["upgrade"]["warn"]["psuAdded"](to_fa_digits(need)))
+            warnings.append((W_PSU_ADDED, fa["upgrade"]["warn"]["psuAdded"](to_fa_digits(need))))
         parts = [p for p in (gpu, psu) if p is not None]
         cost = sum(p["best"]["priceToman"] for p in parts)
         _, _, new_score, _ = score_of(chip, current_cpu)
@@ -119,15 +156,15 @@ def run_upgrade(req: dict) -> dict:
         cpu_model = cpu["cpuModel"]
         if cpu_model["gamingIndex"] <= current_cpu["gamingIndex"]:
             continue
-        warnings: list[str] = []
+        warnings: list[tuple[str, str]] = []
         mobo = None
         ram = None
         cooler = None
         if cpu_model["socket"] == current_cpu["socket"] and req["ramType"] in cpu_model["memorySupport"].split(","):
             if cpu_model["socket"] == "AM4":
-                warnings.append(fa["upgrade"]["warn"]["bios"])
+                warnings.append((W_BIOS, fa["upgrade"]["warn"]["bios"]))
             if cpu_model["powerW"] > 125:
-                warnings.append(fa["upgrade"]["warn"]["cooler"])
+                warnings.append((W_COOLER, fa["upgrade"]["warn"]["cooler"]))
         else:
             # platform upgrade
             matx = cheapest(
@@ -139,7 +176,7 @@ def run_upgrade(req: dict) -> dict:
                 mobo = cheapest(mobos, lambda m: m.get("socket") == cpu_model["socket"])
                 if mobo is not None:
                     ram = cheapest(rams, lambda r: r.get("memoryType") == mobo.get("memoryType") and (r.get("capacityGb") or 0) >= max(16, req["ramGb"]))
-                    warnings.append(fa["upgrade"]["warn"]["ramReplaced"])
+                    warnings.append((W_RAM_REPLACED, fa["upgrade"]["warn"]["ramReplaced"]))
             if mobo is None:
                 continue
             if ram is None and mobo.get("memoryType") != req["ramType"]:
@@ -155,7 +192,7 @@ def run_upgrade(req: dict) -> dict:
             psu = cheapest(psus, lambda p: (p.get("watt") or 0) >= need)
             if psu is None:
                 continue
-            warnings.append(fa["upgrade"]["warn"]["psuAdded"](to_fa_digits(need)))
+            warnings.append((W_PSU_ADDED, fa["upgrade"]["warn"]["psuAdded"](to_fa_digits(need))))
         kind = "platform" if mobo else "cpu"
         parts = [p for p in (cpu, mobo, ram, cooler, psu) if p is not None]
         cost = sum(p["best"]["priceToman"] for p in parts)
@@ -174,9 +211,10 @@ def run_upgrade(req: dict) -> dict:
         for b in top_b:
             new_gpu = a["gpuProduct"]
             new_cpu = b["cpuProduct"]
+            # each part's own PSU warning is replaced by the pair's PSU check below
             warnings = (
-                [w for w in a["warnings"] if not w.startswith("پاور")]
-                + [w for w in b["warnings"] if not w.startswith("پاور")]
+                [w for w in a["warnings"] if w[0] != W_PSU_ADDED]
+                + [w for w in b["warnings"] if w[0] != W_PSU_ADDED]
             )
             need = required_psu_w(new_cpu["cpuModel"]["powerW"], new_gpu["gpuChip"]["boardPowerW"])
             psu = None
@@ -184,7 +222,7 @@ def run_upgrade(req: dict) -> dict:
                 psu = cheapest(psus, lambda p: (p.get("watt") or 0) >= need)
                 if psu is None:
                     continue
-                warnings.append(fa["upgrade"]["warn"]["psuAdded"](to_fa_digits(need)))
+                warnings.append((W_PSU_ADDED, fa["upgrade"]["warn"]["psuAdded"](to_fa_digits(need))))
             parts = [p for p in (new_gpu, new_cpu, b["mobo"], b["ram"], b["cooler"], psu) if p is not None]
             cost = sum(p["best"]["priceToman"] for p in parts)
             _, _, new_score, _ = score_of(new_gpu["gpuChip"], new_cpu["cpuModel"])
@@ -304,7 +342,7 @@ def run_upgrade(req: dict) -> dict:
             ],
             **({"perApp": per_app_rows} if use_apps else {}),
             "parts": parts,
-            "warnings": [*base_warnings, *c["warnings"]],
+            "warnings": _texts([*base_warnings, *c["warnings"]]),
             "explanation": explanation,
             "facts": facts,
             "maxGain": is_max,
