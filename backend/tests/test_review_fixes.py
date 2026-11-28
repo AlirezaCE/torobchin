@@ -559,7 +559,7 @@ def test_llm_circuit_breaker(monkeypatch):
         assert len(calls) == 3
         # after the pause one trial call goes through; success closes the breaker
         client.breaker.open_until = 0.0
-        monkeypatch.setattr(client, "_post", lambda *a, **k: calls.append(1) or '{"ok": 1}')
+        monkeypatch.setattr(client, "_post", lambda *a, **k: calls.append(1) or ('{"ok": 1}', None))
         assert client.chat_json("s", "u", timeout_ms=2000) == {"ok": 1}
         assert client.breaker.failures == 0
     finally:

@@ -7,7 +7,8 @@ raises to callers.
 Every call has ONE overall wall-clock deadline (timeout_ms): the HTTP call runs
 on a small worker pool and the caller stops waiting when the deadline passes,
 however slowly the server drips its answer. Failures are logged with status,
-latency and error class only — never the API key or the prompt.
+latency and error class only, answered calls (INFO) with latency and the
+token usage the server reports — never the API key, the prompt or the reply.
 
 Circuit breaker (per process): after LLM_BREAKER_FAILURES (3) consecutive
 failed calls (HTTP error, network error, timeout) the LLM is skipped for
@@ -109,8 +110,9 @@ def _get_executor() -> ThreadPoolExecutor:
     return _executor
 
 
-def _post(c: httpx.Client, system: str, user: str, timeout_s: float, deadline: float) -> str:
-    """The HTTP call (runs on the pool). Returns the reply text."""
+def _post(c: httpx.Client, system: str, user: str, timeout_s: float, deadline: float) -> tuple[str, dict | None]:
+    """The HTTP call (runs on the pool). Returns (reply text, `usage` object of
+    the answer or None)."""
     base = (LLM_BASE_URL or "https://api.openai.com/v1").rstrip("/")
     with c.stream(
         "POST",
@@ -135,7 +137,9 @@ def _post(c: httpx.Client, system: str, user: str, timeout_s: float, deadline: f
                 raise ValueError("response too large")
             if time.monotonic() > deadline:
                 raise TimeoutError("deadline passed while reading")
-    return json.loads(bytes(body))["choices"][0]["message"]["content"] or ""
+    data = json.loads(bytes(body))
+    usage = data.get("usage") if isinstance(data, dict) else None
+    return data["choices"][0]["message"]["content"] or "", usage if isinstance(usage, dict) else None
 
 
 def chat_json(system: str, user: str, timeout_ms: int = 12000):
@@ -152,7 +156,7 @@ def chat_json(system: str, user: str, timeout_ms: int = 12000):
     future = None
     try:
         future = _get_executor().submit(_post, c, system, user, timeout_s, deadline)
-        text = future.result(timeout=timeout_s)
+        text, usage = future.result(timeout=timeout_s)
     except FutureTimeout:
         future.cancel()  # not started yet -> never runs
         _log_failure(t0, None, "DeadlineExceeded")
@@ -167,6 +171,7 @@ def chat_json(system: str, user: str, timeout_ms: int = 12000):
         breaker.failure()
         return None
     breaker.success()
+    _log_success(t0, usage)
     try:
         start = text.find("{")
         end = text.rfind("}")
@@ -177,6 +182,20 @@ def chat_json(system: str, user: str, timeout_ms: int = 12000):
     except Exception as e:
         _log_failure(t0, 200, type(e).__name__)
         return None
+
+
+def _tokens(usage: dict | None, key: str):
+    v = (usage or {}).get(key)
+    return v if isinstance(v, int) and not isinstance(v, bool) else "-"
+
+
+def _log_success(t0: float, usage: dict | None) -> None:
+    """Duration + token usage of an answered call (never the prompt or reply)."""
+    logger.info(
+        "llm call ok: model=%s latency_ms=%d prompt_tokens=%s completion_tokens=%s total_tokens=%s",
+        LLM_MODEL, (time.monotonic() - t0) * 1000,
+        _tokens(usage, "prompt_tokens"), _tokens(usage, "completion_tokens"), _tokens(usage, "total_tokens"),
+    )
 
 
 def _log_failure(t0: float, status, error: str) -> None:

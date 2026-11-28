@@ -33,15 +33,29 @@ chart has a point every day even while the price stands still.
 
 Exit code: 0 = done; 4 (FAILED_EXIT_CODE) = the run finished and wrote what it
 found, but more than --max-failed searches (default 5) still failed after the
-retries — backend/scripts/refresh_prices.ps1 logs it and still prunes."""
+retries — backend/scripts/refresh_prices.ps1 and the `prices` service log it
+and still prune; 5 (LOCKED_EXIT_CODE) = another run holds the run lock, this
+one did nothing (no Torob request, no PriceRun row); 1 = crashed;
+143 = stopped by SIGTERM.
+
+Run lock: a session-level PostgreSQL advisory lock (pg_try_advisory_lock) is
+taken before anything else, so the scheduled service, the Windows script and a
+manual run can never hit Torob at the same time.
+
+Run record: every run that got the lock (dry runs aside) writes one PriceRun
+row — created at the start, completed in a `finally`, so a failed run is
+recorded too (exit code + note). --trigger tells scheduled runs from manual ones."""
 import re
+import signal
+import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import httpx
 from django.core.management.base import BaseCommand, CommandError
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, connection, transaction
 from django.utils import timezone
 
 from core.datafiles import read_data
@@ -57,14 +71,41 @@ from core.matching.extract import (
     extract_ssd,
     resolve_gpu_chip,
 )
-from core.models import CpuModel, Offer, PriceSnapshot, Product, Shop
+from core.models import CpuModel, Offer, PriceRun, PriceSnapshot, Product, Shop
 from core.normalize import normalize_text
 
 SEARCH_URL = "https://api.torob.com/v4/base-product/search/"
 TOROB_HOME = "https://torob.com"
 SHOP_ID = "torob"
 FAILED_EXIT_CODE = 4
+LOCKED_EXIT_CODE = 5
+SIGTERM_EXIT_CODE = 143
+# pg_try_advisory_lock key (a fixed bigint, "torob" in ASCII): one run at a time
+RUN_LOCK_KEY = 0x746F726F62
 LOCAL_TZ = ZoneInfo("Asia/Tehran")
+
+
+@contextmanager
+def run_lock():
+    """Session-level advisory lock on this process's database connection.
+    Yields True when it was taken (released on exit), False when another
+    session holds it. If the connection dies, PostgreSQL drops the lock."""
+    with connection.cursor() as cur:
+        cur.execute("SELECT pg_try_advisory_lock(%s)", [RUN_LOCK_KEY])
+        got = bool(cur.fetchone()[0])
+    try:
+        yield got
+    finally:
+        if got:
+            try:
+                with connection.cursor() as cur:
+                    cur.execute("SELECT pg_advisory_unlock(%s)", [RUN_LOCK_KEY])
+            except DatabaseError:
+                pass  # connection gone -> the lock went with it
+
+
+def _raise_sigterm(signum, frame):
+    raise SystemExit(SIGTERM_EXIT_CODE)
 
 
 def local_day_start(now: datetime) -> datetime:
@@ -450,20 +491,75 @@ class Command(BaseCommand):
             "--max-failed", type=int, default=5,
             help=f"exit with code {FAILED_EXIT_CODE} when more searches than this still failed after the retries",
         )
+        parser.add_argument(
+            "--trigger", choices=["schedule", "manual"], default="manual",
+            help="recorded in the PriceRun row (the prices service passes 'schedule')",
+        )
 
     def handle(self, *args, **options) -> None:
-        delay_ms = options["delay_ms"]
-        size = options["size"]
-        dry_run = options["dry_run"]
-        retries = max(0, options["retries"])
-        retry_wait_min = max(0, options["retry_wait_min"])
-
         cats_arg = options["categories"]
         categories = list(ALL_CATEGORIES) if cats_arg == "all" else [c.strip() for c in cats_arg.split(",") if c.strip()]
         bad = [c for c in categories if c not in ALL_CATEGORIES]
         if bad:
             self.stderr.write(f"unknown categories: {','.join(bad)}")
             return
+
+        with run_lock() as got:
+            if not got:
+                # checked before any Torob request: two runs from one IP get throttled
+                raise CommandError(
+                    "ANOTHER RUN IS IN PROGRESS: torob_prices already holds the run lock "
+                    "(prices service, scripts/refresh_prices.ps1 or a manual run) — nothing was fetched",
+                    returncode=LOCKED_EXIT_CODE,
+                )
+            self._stats = {"searches": 0, "failed": 0, "missed": 0, "created": 0, "updated": 0, "pruned": 0, "note": ""}
+            if options["dry_run"]:
+                self._refresh(options, categories)  # touches no table, writes no PriceRun
+                return
+            run = PriceRun.objects.create(trigger=options["trigger"], started_at=timezone.now())
+            code, note = 1, ""
+            # `docker compose stop` sends SIGTERM: record the run as stopped
+            # instead of leaving a row that looks like it is still running
+            prev = None
+            if threading.current_thread() is threading.main_thread():
+                prev = signal.signal(signal.SIGTERM, _raise_sigterm)
+            try:
+                self._refresh(options, categories)
+                code, note = 0, self._stats["note"]
+            except CommandError as e:
+                code, note = e.returncode, str(e)
+                raise
+            except SystemExit as e:
+                code = e.code if isinstance(e.code, int) else 1
+                note = "stopped (SIGTERM)" if code == SIGTERM_EXIT_CODE else f"SystemExit({e.code})"
+                raise
+            except BaseException as e:
+                code, note = 1, f"{type(e).__name__}: {e}"
+                raise
+            finally:
+                if prev is not None:
+                    signal.signal(signal.SIGTERM, prev)
+                self._finish_run(run, code, note)
+
+    def _finish_run(self, run: PriceRun, code: int, note: str) -> None:
+        s = self._stats
+        run.finished_at = timezone.now()
+        run.exit_code = code
+        run.note = (note or "")[:500]
+        for k in ("searches", "failed", "missed", "created", "updated", "pruned"):
+            setattr(run, k, s[k])
+        try:
+            run.save()
+        except DatabaseError as e:
+            self.stderr.write(f"could not record the run ({type(e).__name__})")
+
+    def _refresh(self, options, categories: list[str]) -> None:
+        delay_ms = options["delay_ms"]
+        size = options["size"]
+        dry_run = options["dry_run"]
+        retries = max(0, options["retries"])
+        retry_wait_min = max(0, options["retry_wait_min"])
+        stats = self._stats
 
         chips_json = read_data("gpu-chips.json")
         cpus_json = read_data("cpus.json")
@@ -493,7 +589,9 @@ class Command(BaseCommand):
 
         if not units:
             self.stdout.write("nothing to fetch for the selected categories (run: py -3.14 backend/manage.py seed)")
+            stats["note"] = "nothing to fetch (catalog not seeded?)"
             return
+        stats["searches"] = len(units)
 
         self.stdout.write(
             f"torob: {len(units)} searches across {sorted({u[0] for u in units})} "
@@ -526,6 +624,13 @@ class Command(BaseCommand):
                 if not todo or dry_run:
                     break
         failed = [f"{unit[0]}:{unit[1]}" for unit in todo]
+        stats["failed"], stats["missed"] = len(failed), len(missed)
+        stats["note"] = "; ".join(
+            part for part in (
+                f"failed: {','.join(failed)}" if failed else "",
+                f"missed: {','.join(missed)}" if missed else "",
+            ) if part
+        )
 
         self._pair_cheaper_ram(fetched)
 
@@ -542,6 +647,7 @@ class Command(BaseCommand):
         # run, and a crash leaves yesterday's prices untouched.
         with transaction.atomic():
             self._write(fetched, unchecked, searched, options["keep_sample"], counts)
+        stats["created"], stats["updated"], stats["pruned"] = counts["created"], counts["updated"], counts["pruned"]
         bump_catalog_version()  # after the commit: every worker rebuilds its catalog
         self.stdout.write(
             f"torob done: created={counts['created']} updated={counts['updated']} snapshots={counts['snapshots']} "

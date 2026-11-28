@@ -558,7 +558,8 @@ def test_admin_unmatched(seeded, monkeypatch):
     c = _c()
     res = c.get("/api/admin/unmatched", headers={"x-admin-token": "test-token"})
     assert res.status_code == 200
-    assert res.json() == {"rows": []}  # all sample offers are matched (manual)
+    # all sample offers are matched (manual)
+    assert res.json() == {"rows": [], "total": 0, "offset": 0, "limit": 100}
 
     res = c.get("/api/admin/unmatched", headers={"x-admin-token": "nope"})
     assert res.status_code == 404

@@ -233,7 +233,7 @@ def test_health(seeded, monkeypatch):
     assert data == {
         "ok": True, "db": True, "newestPriceAt": None, "priceAgeHours": None, "stale": True,
         "pricedProducts": 0, "totalProducts": 7, "coverage": 0.0, "coverageLow": True,
-        "oldestValidPriceAt": None, "oldestValidPriceAgeHours": None,
+        "oldestValidPriceAt": None, "oldestValidPriceAgeHours": None, "lastPriceRun": None,
     }
 
     def boom():

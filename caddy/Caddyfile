@@ -1,0 +1,26 @@
+# Edge proxy: the ONLY published HTTP entry point (compose service `edge`).
+#
+# Why it exists: the Next.js server keeps an incoming X-Forwarded-For as is and
+# passes it on to Django, so without an edge a client could send a made-up
+# X-Forwarded-For on every request and get a fresh rate-limit bucket each
+# time. Caddy OVERWRITES the header with the address of the peer it accepted
+# the connection from; Django (TRUSTED_PROXY_CIDRS) then trusts the hops
+# inside the Docker network only.
+#
+# SITE_ADDRESS (env): ":80" (default) = plain HTTP on every host name.
+# A domain ("torobchin.example") = automatic HTTPS (Let's Encrypt), which needs
+# ports 80 and 443 of this host reachable from the internet as is.
+{
+	# no admin endpoint inside the container (config changes = restart)
+	admin off
+}
+
+{$SITE_ADDRESS::80} {
+	reverse_proxy web:3000 {
+		# never append to (or keep) what the client sent
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+	}
+	# no access log here: it would record request headers; the API writes one
+	# access line per request (with the client IP it rate-limits on)
+}

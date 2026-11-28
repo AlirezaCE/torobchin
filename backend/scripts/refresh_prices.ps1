@@ -1,8 +1,12 @@
 # Refresh the Torob price basis (all categories) and log the run.
 #
 # The catalog drops offers that have not been seen for 72 hours
-# (OFFER_MAX_AGE_HOURS), so this has to run at least every 3 days; the
-# scheduled task "Torobchin price refresh" runs it daily.
+# (OFFER_MAX_AGE_HOURS), so this has to run at least every 3 days. The daily
+# refresh is now the compose service `prices` (manage.py price_scheduler);
+# this script stays for manual runs (and for the old Windows scheduled task
+# "Torobchin price refresh" until that is disabled). A run started here while
+# another one is going exits 5 without contacting Torob (run lock), and every
+# run is recorded as a PriceRun (trigger "manual").
 #
 #   backend\scripts\refresh_prices.ps1 [delayMs] [categories]
 #
@@ -79,6 +83,12 @@ $code = $LASTEXITCODE
 "exit=$code" | Out-File -FilePath $log -Append -Encoding utf8
 if ($code -eq 4) {
     "WARNING: TOO MANY FAILED SEARCHES (torob_prices exit=4) - prices that were found are written" |
+        Out-File -FilePath $log -Append -Encoding utf8
+}
+if ($code -eq 5) {
+    # the run lock (PostgreSQL advisory lock) is held by another run, e.g. the
+    # compose `prices` service: nothing was fetched
+    "WARNING: ANOTHER RUN IS IN PROGRESS (torob_prices exit=5) - nothing was fetched" |
         Out-File -FilePath $log -Append -Encoding utf8
 }
 

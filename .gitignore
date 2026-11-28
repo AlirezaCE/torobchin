@@ -47,3 +47,10 @@ next-env.d.ts
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# database dumps of the compose `backup` service (BACKUP_DIR default)
+backups/
+
+# playwright
+/test-results/
+/playwright-report/

@@ -236,6 +236,34 @@ class SharedCounter(models.Model):
         return f"{self.key}={self.n}"
 
 
+class PriceRun(models.Model):
+    """One `torob_prices` run (written even when the run fails). `exit_code`
+    NULL + no `finished_at` = still running (or the process was killed hard).
+    Codes: 0 ok, 4 too many failed searches (prices found were written),
+    1 crashed (see `note`), 143 stopped by SIGTERM. A run refused because
+    another one holds the lock (code 5) writes no row."""
+
+    TRIGGERS = [("schedule", "schedule"), ("manual", "manual")]
+
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    trigger = models.CharField(max_length=10, choices=TRIGGERS, default="manual")
+    searches = models.IntegerField(default=0)
+    failed = models.IntegerField(default=0)
+    missed = models.IntegerField(default=0)
+    created = models.IntegerField(default=0)
+    updated = models.IntegerField(default=0)
+    pruned = models.IntegerField(default=0)
+    exit_code = models.IntegerField(null=True, blank=True)
+    note = models.CharField(max_length=500, blank=True, default="")
+
+    class Meta:
+        indexes = [models.Index(fields=["-started_at"], name="core_pricerun_started_idx")]
+
+    def __str__(self) -> str:
+        return f"run@{self.started_at} exit={self.exit_code}"
+
+
 class UnknownGameTitle(models.Model):
     """Counter of LLM unknown-titles that could NOT be resolved via Steam and
     fell back to a tier guess — so frequent ones can be curated by hand. Only

@@ -29,12 +29,16 @@ core/
   crawler/       fetcher, robots, discover, jsonld, parse_price (legacy shop crawler, optional)
   requirements/  Steam "recommended specs" fetch + parser (unknown games -> demand tier)
   management/commands/  seed, seed_sample_offers, crawl, match, eval_matching, eval_fps,
-                 eval_workloads, fetch_game_reqs, torob_prices, prune_snapshots, price_age
+                 eval_workloads, fetch_game_reqs, torob_prices, prune_snapshots, price_age,
+                 price_scheduler
   datafiles.py   reads data/*.json; registry files are parsed once per file change (mtime)
   ratelimit.py   per-IP limits on the shared counter table + trusted-proxy client IP
   counters.py    shared counters (rate limits, Steam cap, catalog version): one SQL statement each
   cache_backend.py  DatabaseCache with an atomic incr() (the shared cache)
-  middleware.py  one log line per request (method, path, status, ms)
+  middleware.py  request id + one access line per request (method, path, status, ms, client IP)
+  logfmt.py      request-id log filter, JSON log formatter (LOG_FORMAT=json)
+  httpcache.py   ETag / Cache-Control / 304 for the public GETs
+  price_schedule.py  pure schedule rules of the `prices` service
 data/            games, game-tiers, apps, gpu-chips, cpus, gpu-perf-legacy, parts-generic,
                  brand-aliases, shops, labeled-titles, fps-validation, workload-validation,
                  eval-results (JSON)
@@ -76,10 +80,12 @@ original TS script, so sample prices are bit-identical (see `tests/test_prng.py`
 | `fetch_game_reqs` | Fetch Steam recommended specs for `games.json` titles (offline tier data) |
 | `torob_prices` | Real Torob prices for the whole catalog (run from inside Iran; ~72h validity) |
 | `prune_snapshots [--dry-run]` | Price history: older than 30 days -> one row per product per local (Asia/Tehran) day (the day's minimum); older than 365 days -> deleted |
+| `price_scheduler [--check]` | Daily price refresh loop of the compose `prices` service (see "Price service") |
 | `price_age [--max-hours 48] [--min-coverage F]` | Age of the newest real price + coverage (priced/total, oldest valid price); prints `STALE PRICES: ...` / `LOW PRICE COVERAGE: ...` and exits 1 when stale or coverage < `PRICE_COVERAGE_MIN` (0.75) |
 
-Prices come from `torob_prices` (the scheduled task "Torobchin price refresh" runs
-`scripts/refresh_prices.ps1` daily: torob_prices, then prune_snapshots after a successful run,
+Prices come from `torob_prices` (the compose service `prices` runs it daily, see "Price service"
+below; before that the Windows scheduled task "Torobchin price refresh" ran
+`scripts/refresh_prices.ps1` daily, which stays for manual runs: torob_prices, then prune_snapshots after a successful run,
 then price_age, which writes a `STALE PRICES` line to the log when the newest price is over 48 h
 old). The shop crawler (`crawl` + `match`) is **legacy/optional**: no shop is enabled in
 `data/shops.json` and nothing runs it on a schedule; it is kept because the admin "unmatched
@@ -298,7 +304,8 @@ clamped, not rejected (`/build?budget=80` → 150).
   (`stale` = no real price or older than 48 h; `totalProducts` = products whose chip/CPU is not
   legacy, `pricedProducts` = those with a valid real offer, `coverageLow` = coverage <
   `PRICE_COVERAGE_MIN` (0.75); `oldestValid*` = the oldest real offer still in use) or
-  `503 {"ok":false,"db":false}`. Three aggregate queries, no auth (compose healthcheck uses it).
+  `503 {"ok":false,"db":false}`. Three aggregate queries + the last `PriceRun` (`lastPriceRun`,
+  see "Price service"), no auth (compose healthcheck uses it).
 - **Part history** (`/api/parts/<id>` `history`): the daily in-stock minimum per local
   (Asia/Tehran) day over 30 days, aggregated in SQL on `(product, taken_at)`; the first point is
   the price in effect at the window start (the last snapshot before it, if in stock). Migration
@@ -321,7 +328,8 @@ clamped, not rejected (`/build?budget=80` → 150).
   over 2 MB are abandoned while streaming; the 20/min cap is global (shared counter) and is checked
   only after the 30-day search cache (cache hits cost no quota); a cached search hit whose details
   never arrived fetches only the details.
-- **Logging**: everything to stdout, level `DJANGO_LOG_LEVEL` (INFO); one line per request.
+- **Logging**: everything to stdout, level `DJANGO_LOG_LEVEL` (INFO); one access line per request
+  (request id, client IP; `LOG_FORMAT=json` for JSON lines — see "Observability").
 - **Docker**: the image installs `requirements.txt` only and runs as the unprivileged `app` user.
 - **gunicorn** (`gunicorn.conf.py`, used by the Dockerfile CMD and the compose command):
   `WEB_CONCURRENCY` workers (4) x `GUNICORN_THREADS` (4, gthread), `GUNICORN_TIMEOUT` (60),
@@ -336,6 +344,148 @@ clamped, not rejected (`/build?budget=80` → 150).
   `migrate` with 0).
 - **Optional**: `DJANGO_BEHIND_HTTPS_PROXY=1` (only behind a TLS proxy that sets
   `X-Forwarded-Proto`) enables `SECURE_PROXY_SSL_HEADER` and secure session/CSRF cookies.
+
+## Edge proxy, price service, backups, observability, HTTP caching (2026-11-28, second pass)
+
+### Edge proxy and the client IP
+
+- **The bypass that existed**: compose published `web:3000` directly, and Next.js passes a
+  browser-sent `X-Forwarded-For` on unchanged (SSR fetches via `src/lib/forwarded.ts`, `/api/*`
+  via the rewrite proxy). Django trusts the web container (`TRUSTED_PROXY_CIDRS`), so a forged
+  header became the client IP: 45 `/api/build` requests through `:3000` with a different forged
+  `X-Forwarded-For` each all answered 200, while 45 with the same value got 429 after 40.
+- **Now**: compose service `edge` (Caddy, `caddy/Caddyfile`) is the only published HTTP entry
+  point (`${HTTP_PORT:-80}`, `${HTTPS_PORT:-443}`; `SITE_ADDRESS` `:80` = plain HTTP, a domain =
+  automatic HTTPS). It OVERWRITES `X-Forwarded-For` and `X-Real-IP` with its peer address
+  (`header_up X-Forwarded-For {remote_host}`); `web`, `api` and `db` are bound to 127.0.0.1
+  only. `forwarded.ts` forwards only the right-most hop (never the client-written left part); the
+  admin login throttle uses the same hop. Chain: browser -> edge -> web (172.x, trusted) -> api:
+  Django reads the right-most untrusted entry = the address the edge saw.
+- **Production rule**: publish only `edge`. If a CDN / load balancer sits in front of Caddy,
+  configure Caddy's `trusted_proxies` (otherwise that proxy's address becomes every client's
+  IP). On Docker Desktop the edge sees the Docker gateway (172.x, trusted) instead of the browser,
+  so all clients share the web container's bucket — never a client-chosen one; Linux hosts pass
+  the real address. Plain `next dev` -> API on localhost: everything is loopback / gateway, one
+  local bucket.
+- Tests: `tests/test_proxy_chain.py`, `tests/forwarded.test.ts` (vitest).
+
+### Price service (`prices`) and the run record
+
+- `manage.py price_scheduler` (compose service `prices`, same image as `api`,
+  `restart: unless-stopped`) replaces the Windows scheduled task "Torobchin price refresh". Daily at
+  `PRICE_REFRESH_AT` (09:00, Asia/Tehran) it runs, as child processes logging to stdout,
+  `torob_prices --delay-ms 8000 --size 100 --retries 2 --retry-wait-min 25 --trigger schedule`,
+  then `prune_snapshots` (only after exit 0 or 4), then `price_age --max-hours 48`. A failed step is
+  logged; the scheduler carries on.
+- **Catch-up**: decided once at start — only when the last refresh is older than 24 h, after
+  `PRICE_CATCHUP_DELAY_S` (120 s; re-checked after the delay). Last refresh = the newest of the last
+  `PriceRun` with exit 0/4 and the newest real offer's `last_seen_at` (the fallback while no
+  `PriceRun` exists). A daily run is skipped when a refresh finished less than
+  `PRICE_MIN_GAP_HOURS` (6; 0 = never skip) ago: Torob throttles an IP that searched within the
+  last hour or so. The rules are pure functions in `core/price_schedule.py`.
+- **Run lock**: `torob_prices` takes `pg_try_advisory_lock(0x746F726F62)` (session level) before
+  anything else; a second concurrent run exits **5** with `ANOTHER RUN IS IN PROGRESS ...` on stderr,
+  without contacting Torob and without a `PriceRun` row.
+- **Exit codes of `torob_prices`**: 0 ok; 4 too many failed searches (found prices written);
+  5 locked out; 1 crashed (exception text in `PriceRun.note`); 143 stopped by SIGTERM
+  (`docker compose stop prices` forwards it to the running child; `stop_grace_period: 30s`).
+- **`PriceRun`** (migration `0011_pricerun`): `started_at, finished_at, trigger (schedule|manual),
+  searches, failed, missed, created, updated, pruned (stale torob offers removed), exit_code, note`.
+  Created when the run starts, completed in a `finally` — failed runs are recorded too. Dry runs
+  write none. `exit_code` null + no `finished_at` = running (or killed hard).
+- `GET /api/health` -> `lastPriceRun: {id, startedAt, finishedAt|null, trigger, searches, failed,
+  missed, created, updated, pruned, exitCode|null, note, running} | null` (one more query).
+- `GET /api/admin/price-runs?offset=&limit=` (admin auth like the other admin endpoints) ->
+  `{rows: [same objects, newest first], total, offset, limit}`.
+- Operate: `docker compose logs -f prices` (start-up line `catch-up decision: last refresh ... ->
+  no catch-up | RUN in 120 s`, then `waiting: next daily run at ...`);
+  `docker compose exec prices python manage.py price_scheduler --check` prints the same decisions
+  and exits. A manual run: `docker compose exec prices python manage.py torob_prices --delay-ms 8000
+  --retries 2 --retry-wait-min 25` (or `scripts/refresh_prices.ps1` on Windows; it logs exit 5).
+- **Disable the old Windows task** once `prices` runs on the machine that has the Iranian IP
+  (until then the lock keeps the two apart, and one of them exits 5 each day):
+  `Disable-ScheduledTask -TaskName "Torobchin price refresh"` (or
+  `schtasks /Change /TN "Torobchin price refresh" /DISABLE`).
+- The service needs the same Iranian IP as before (Torob); it never calls Steam.
+
+### Backups (`backup`)
+
+- Compose service `backup` (`postgres:17-alpine`, the db's major version): `backup/pg-backup.sh`
+  dumps `pg_dump -Fc --no-owner` daily at `BACKUP_AT` (03:30, TZ Asia/Tehran) into
+  `${BACKUP_DIR:-./backups}` as `frameyab-YYYYmmdd-HHMMSS.dump` (a `.partial` file renamed when
+  complete) and keeps the newest `BACKUP_KEEP` (14). On start it dumps at once when the newest file
+  is older than 24 h. Each run logs one line (`OK <file> (<bytes>, <s>)` or `FAILED: ...`):
+  `docker compose logs backup`. Manual dump: `docker compose exec backup pg-backup.sh now`.
+  `backups/` is git-ignored.
+- **Restore** (tested 2026-11-28: dump restored into a scratch database, row counts and the
+  newest offer time identical):
+
+  ```bash
+  # 1. check the file into a scratch database first
+  docker compose exec backup createdb frameyab_restore
+  docker compose exec backup pg_restore --no-owner --exit-on-error -d frameyab_restore /backups/<file>.dump
+  docker compose exec backup psql -d frameyab_restore -c "select count(*) from core_offer"
+  # 2. replace the live database (stop everything that writes to it)
+  docker compose stop api prices web
+  docker compose exec backup dropdb frameyab
+  docker compose exec backup psql -d postgres -c "ALTER DATABASE frameyab_restore RENAME TO frameyab"
+  docker compose start api prices web
+  ```
+
+  (Or `createdb frameyab` + `pg_restore ... -d frameyab` instead of the rename.) Restoring an
+  older dump than the code's migrations is fine: `api` runs `migrate` at start.
+
+### Observability
+
+- **Request id**: an incoming `X-Request-ID` is kept when it survives sanitising
+  (`[A-Za-z0-9._:-]`, max 64 chars), otherwise a uuid4 hex is generated; it is returned in the
+  `X-Request-ID` response header and stamped on every log record of the request (`core/logfmt.py`,
+  `[<id>]` in the plain format, `requestId` in JSON). Caddy does not set one; Next.js passes the
+  browser's header through the `/api/*` rewrite.
+- **Access log**: one line per request from `core.middleware.RequestLogMiddleware`:
+  `GET /api/parts 200 37ms ip=198.51.100.20` (method, path without the query string, status,
+  duration ms, client IP = the rate limiter's `client_ip`, request id in the prefix);
+  `/api/health` at DEBUG only.
+- **`LOG_FORMAT=json`**: every log line (Django, the scheduler, gunicorn's own lines) becomes one
+  JSON object: `ts, level, logger, msg, requestId`, plus `method, path, status, durationMs,
+  clientIp` on access lines and `exc` on exceptions. Default: human-readable. The plain text the
+  management commands print (`torob_prices` progress) stays text.
+- **LLM**: answered calls log `llm call ok: model=... latency_ms=... prompt_tokens=...
+  completion_tokens=... total_tokens=...` at INFO (from the response's `usage`; `-` when absent).
+  Never the prompt or the reply.
+- **Sentry (optional)**: `SENTRY_DSN` set AND `pip install sentry-sdk` (not in requirements.txt;
+  add it to the image yourself) -> `sentry_sdk.init(..., send_default_pii=False)`,
+  `SENTRY_ENVIRONMENT` (production), `SENTRY_TRACES_SAMPLE_RATE` (0). DSN set without the package:
+  one warning on stderr, nothing else.
+- **No `/metrics` endpoint**: gunicorn runs several worker processes, and in-process counters
+  would each show one worker's share. Derive rates / latencies / status mixes from the access log
+  (`LOG_FORMAT=json` makes it machine-readable) and freshness from `/api/health`.
+
+### HTTP caching of the public GETs
+
+- `/api/meta`, `/api/filters`, `/api/parts`, `/api/parts/<id>`, `/api/about` (`core/httpcache.py`):
+  weak `ETag` computed BEFORE the view from the code stamp (backend .py files), `data/*.json` stamps,
+  the shared catalog version + the catalog's next offer expiry, the path, the sorted query and —
+  for `/api/parts` and `/api/parts/<id>` (history, price change) — the Asia/Tehran day.
+  `Cache-Control: public, max-age=60, stale-while-revalidate=300`, `Vary: Accept-Encoding`.
+  A matching `If-None-Match` (weak comparison, lists, `*`) -> `304` without building the payload.
+  Weak tags because the bytes differ with and without gzip: `GZipMiddleware` leaves `W/` tags
+  alone, so one tag serves both encodings. Only 200 answers get the headers.
+- Admin lists `/api/admin/unmatched`, `/api/admin/unknown-games` (and `/api/admin/price-runs`):
+  `?offset=` (>= 0) `&limit=` (default 100, max 200, clamped; non-integer -> 400) and the answer
+  carries `total`, `offset`, `limit` next to `rows`.
+
+### Price change (`/api/parts/<id>`, `/api/parts`)
+
+- Part page: `priceChange: {d7: {fromToman, pct} | null, d30: {...} | null}` — the current cheapest
+  valid price (`product.best.priceToman`) against the in-stock daily minimum of the latest local
+  (Asia/Tehran) day on or before today−7 / today−30 that has a snapshot; `pct` 1 decimal, negative =
+  cheaper now; null when no snapshot is that old or there is no current price.
+- Parts list items: `change30Pct: number | null` (same rule, 30 days, against the item's
+  `priceToman`) and `offerTitle: string | null` (the cheapest valid offer's real listing title from
+  the in-memory catalog — the same value as the build part rows' `offerTitle`; null for
+  sample/estimated prices). The list costs 3 queries whatever the page size (count, page, one
+  `DISTINCT ON` query for the page's history) plus the catalog-version check.
 
 ## Intentional divergences from the TS backend
 

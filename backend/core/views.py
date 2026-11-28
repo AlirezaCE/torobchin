@@ -25,6 +25,7 @@ from core.domain.catalog import (
 from core.domain.recommend import run_build
 from core.domain.upgrade import UnknownPartId, run_upgrade
 from core.env import env_str
+from core.httpcache import public_cache
 from core.explain_token import make_explain_token, read_explain_token
 from core.llm.explain import llm_explain
 from core.llm.intent import llm_parse_intent_cached
@@ -32,7 +33,7 @@ from core.llm.client import llm_enabled
 from core.intent.rules import parse_intent_rules
 from core.matching.detect import detect_category
 from core.matching.match import suggest_candidates
-from core.models import Offer, PriceSnapshot, Product, Shop
+from core.models import Offer, PriceRun, PriceSnapshot, Product, Shop
 from core.ratelimit import failures_exceeded, is_rate_limited, record_failure
 from core.domain.custom import InvalidParts, run_alternatives, run_custom
 from core.schemas import (
@@ -439,6 +440,7 @@ def api_explain(request):
         return _server()
 
 
+@public_cache()
 def api_meta(request):
     try:
         from core.domain.workloads import meta as workload_meta
@@ -482,6 +484,7 @@ def api_health(request):
     try:
         newest, age_hours = newest_real_price()
         cov = price_coverage()
+        last_run = PriceRun.objects.order_by("-started_at", "-pk").first()
     except Exception:
         logger.exception("api_health: database query failed")
         return JsonResponse({"ok": False, "db": False}, status=503)
@@ -499,9 +502,69 @@ def api_health(request):
         # the oldest real price still in use (expires at OFFER_MAX_AGE_HOURS)
         "oldestValidPriceAt": iso_z(cov["oldest"]) if cov["oldest"] else None,
         "oldestValidPriceAgeHours": cov["oldestAgeHours"],
+        # the newest torob_prices run (any outcome), null before the first one
+        "lastPriceRun": _price_run_dict(last_run) if last_run else None,
     })
 
 
+def _price_run_dict(r: PriceRun) -> dict:
+    return {
+        "id": r.id,
+        "startedAt": iso_z(r.started_at),
+        "finishedAt": iso_z(r.finished_at) if r.finished_at else None,
+        "trigger": r.trigger,
+        "searches": r.searches,
+        "failed": r.failed,
+        "missed": r.missed,
+        "created": r.created,
+        "updated": r.updated,
+        "pruned": r.pruned,
+        # 0 ok, 4 too many failed searches (found prices written), 1 crashed,
+        # 143 stopped; null = still running (or killed hard)
+        "exitCode": r.exit_code,
+        "note": r.note,
+        "running": r.exit_code is None and r.finished_at is None,
+    }
+
+
+ADMIN_PAGE_DEFAULT = 100
+ADMIN_PAGE_MAX = 200
+
+
+def _page_params(request) -> tuple[int, int] | None:
+    """?offset=&limit= of the admin lists: offset >= 0, limit 1..200 (default
+    100; larger values are clamped). None = not an integer (-> 400)."""
+    try:
+        offset = int(request.GET.get("offset") or 0)
+        limit = int(request.GET.get("limit") or ADMIN_PAGE_DEFAULT)
+    except ValueError:
+        return None
+    return max(0, offset), min(ADMIN_PAGE_MAX, max(1, limit))
+
+
+def api_admin_price_runs(request):
+    """GET /api/admin/price-runs?offset=&limit= — torob_prices runs, newest first."""
+    try:
+        denied = _admin_gate(request)
+        if denied is not None:
+            return denied
+        page = _page_params(request)
+        if page is None:
+            return _invalid()
+        offset, limit = page
+        qs = PriceRun.objects.order_by("-started_at", "-pk")
+        return _ok({
+            "rows": [_price_run_dict(r) for r in qs[offset:offset + limit]],
+            "total": qs.count(),
+            "offset": offset,
+            "limit": limit,
+        })
+    except Exception:
+        logger.exception("api_admin_price_runs failed")
+        return _server()
+
+
+@public_cache(day_bucket=True)
 def api_parts(request):
     try:
         category = request.GET.get("category")
@@ -515,6 +578,7 @@ def api_parts(request):
         return _server()
 
 
+@public_cache(day_bucket=True)
 def api_part_detail(request, pid: str):
     try:
         detail = get_part_detail(pid)
@@ -577,6 +641,7 @@ def api_admin_match(request):
 
 # --- new endpoints for the rewired Next.js server pages (Phase G1) ---
 
+@public_cache()
 def api_filters(request):
     try:
         category = request.GET.get("category")
@@ -601,6 +666,7 @@ def _eval_stamp():
         return None
 
 
+@public_cache()
 def api_about(request):
     try:
         key = (get_catalog()["gen"], _eval_stamp())
@@ -645,14 +711,20 @@ def api_admin_unmatched(request):
         denied = _admin_gate(request)
         if denied is not None:
             return denied
-        offers = (
+        page = _page_params(request)
+        if page is None:
+            return _invalid()
+        offset, limit = page
+        pending = (
             Offer.objects
             .select_related("shop", "product")
             .filter(
                 Q(product_id__isnull=True) & ~Q(match_method="ignored") | Q(product__needs_review=True)
             )
-            .order_by("-last_seen_at")[:100]
+            .order_by("-last_seen_at", "pk")
         )
+        total = pending.count()
+        offers = pending[offset:offset + limit]
         # products of each category are loaded once, not once per offer
         by_category: dict[str, list] = {}
 
@@ -678,7 +750,7 @@ def api_admin_unmatched(request):
                     else suggest_candidates(o.title, category, products=products_of(category))
                 ),
             })
-        return _ok({"rows": rows})
+        return _ok({"rows": rows, "total": total, "offset": offset, "limit": limit})
     except Exception:
         logger.exception("api_admin_unmatched failed")
         return _server()
@@ -693,12 +765,20 @@ def api_admin_unknown_games(request):
             return denied
         from core.models import UnknownGameTitle
 
-        rows = UnknownGameTitle.objects.order_by("-count", "pk")[:100]
+        page = _page_params(request)
+        if page is None:
+            return _invalid()
+        offset, limit = page
+        qs = UnknownGameTitle.objects.order_by("-count", "pk")
+        rows = qs[offset:offset + limit]
         return _ok({
             "rows": [
                 {"title": r.title, "count": r.count, "lastSeen": r.last_seen_at.isoformat()}
                 for r in rows
-            ]
+            ],
+            "total": qs.count(),
+            "offset": offset,
+            "limit": limit,
         })
     except Exception:
         logger.exception("api_admin_unknown_games failed")

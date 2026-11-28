@@ -19,6 +19,7 @@ DB_POOL_MAX_SIZE (config/settings.py): keep WEB_CONCURRENCY x DB_POOL_MAX_SIZE
 well under PostgreSQL's max_connections (100).
 """
 import os
+import sys
 
 
 def _int(name: str, default: int, minimum: int = 1) -> int:
@@ -42,10 +43,31 @@ max_requests = _int("GUNICORN_MAX_REQUESTS", 1000, 0)
 max_requests_jitter = _int("GUNICORN_MAX_REQUESTS_JITTER", 100, 0)
 # heartbeat files in RAM, not on the container's overlay disk
 worker_tmp_dir = "/dev/shm" if os.path.isdir("/dev/shm") else None
-# the request log line comes from core.middleware.RequestLogMiddleware (stdout),
-# as before: gunicorn's own access log stays off, errors go to stderr
+# the access log line comes from core.middleware.RequestLogMiddleware (stdout,
+# with request id + client IP): gunicorn's own access log stays off, errors go
+# to stderr
 accesslog = None
 errorlog = "-"
+
+if os.environ.get("LOG_FORMAT", "").strip().lower() == "json":
+    # gunicorn's own lines (worker start/stop/timeouts) as JSON too
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from core.logfmt import JsonFormatter
+
+    logconfig_dict = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "formatters": {"json": {"()": JsonFormatter}},
+        "handlers": {
+            "console": {"class": "logging.StreamHandler", "formatter": "json", "stream": "ext://sys.stdout"},
+            "error_console": {"class": "logging.StreamHandler", "formatter": "json", "stream": "ext://sys.stderr"},
+        },
+        "root": {"level": "INFO", "handlers": ["console"]},
+        "loggers": {
+            "gunicorn.error": {"level": "INFO", "handlers": ["error_console"], "propagate": False, "qualname": "gunicorn.error"},
+            "gunicorn.access": {"level": "INFO", "handlers": ["console"], "propagate": False, "qualname": "gunicorn.access"},
+        },
+    }
 
 
 def post_worker_init(worker):

@@ -176,22 +176,36 @@ if _env_flag("DJANGO_BEHIND_HTTPS_PROXY"):
     CSRF_COOKIE_SECURE = True
 
 # --- logging: everything to stdout (docker logs / the refresh log) ---
+# LOG_FORMAT=json -> one JSON object per line; default: human-readable lines.
+# Every record carries the request id ("-" outside a request), see core/logfmt.py.
+from core.logfmt import logging_config  # noqa: E402  (no Django imports inside)
+
 LOG_LEVEL = os.environ.get("DJANGO_LOG_LEVEL", "INFO").upper()
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
-    },
-    "handlers": {
-        "stdout": {"class": "logging.StreamHandler", "stream": "ext://sys.stdout", "formatter": "plain"},
-    },
-    "root": {"handlers": ["stdout"], "level": LOG_LEVEL},
-    "loggers": {
-        # Django logs every 4xx/5xx itself; the request log below covers them
-        "django.request": {"level": "ERROR"},
-        "django.server": {"level": "WARNING"},
-        "httpx": {"level": "WARNING"},
-        "httpcore": {"level": "WARNING"},
-    },
-}
+LOG_FORMAT = os.environ.get("LOG_FORMAT", "plain").strip().lower()
+LOGGING = logging_config(LOG_LEVEL, LOG_FORMAT)
+
+# --- optional error reporting: only with SENTRY_DSN set AND sentry-sdk
+# installed (`pip install sentry-sdk`; not in requirements.txt) ---
+SENTRY_DSN = os.environ.get("SENTRY_DSN", "").strip()
+if SENTRY_DSN:
+    try:
+        import sentry_sdk
+    except ImportError:
+        sentry_sdk = None
+        import sys as _sys
+
+        print("SENTRY_DSN is set but sentry-sdk is not installed: error reporting is off", file=_sys.stderr)
+    if sentry_sdk is not None:
+        def _env_rate(name: str) -> float:
+            try:
+                v = float(os.environ.get(name, "") or 0)
+            except ValueError:
+                return 0.0
+            return v if 0 <= v <= 1 else 0.0
+
+        sentry_sdk.init(
+            dsn=SENTRY_DSN,
+            environment=os.environ.get("SENTRY_ENVIRONMENT", "production"),
+            traces_sample_rate=_env_rate("SENTRY_TRACES_SAMPLE_RATE"),
+            send_default_pii=False,  # no IPs, cookies or bodies
+        )

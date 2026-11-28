@@ -14,8 +14,10 @@ are flagged `isEstimated` in every response, so they do not expire.
 import logging
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from datetime import time as dtime
 
+from django.db import connection
 from django.db.models import Count, Exists, F, FloatField, Func, Max, Min, OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Cast, TruncDate
 from zoneinfo import ZoneInfo
@@ -291,6 +293,9 @@ def _rebuild() -> dict:
     # `gen` identifies this in-process catalog (keys of the build-result cache)
     gen = _cache["gen"] + 1
     data["gen"] = gen
+    # the shared version this catalog was built from (same on every worker;
+    # core.httpcache derives the public ETags from it)
+    data["version"] = version
     _cache.update(data=data, at=now, checked=now, version=version, ttl=ttl_for(data.get("nextExpiry")), gen=gen)
     return data
 
@@ -560,8 +565,17 @@ def query_products(q: dict) -> dict:
             return row.cpu_model.gaming_index
         return None
 
-    items = [
-        {
+    rows = list(qs[start:start + per_page])
+    # one query for the whole page: the daily minimum at/just before 30 days ago
+    before30 = daily_min_at_or_before([r.id for r in rows], local_today() - timedelta(days=30))
+    # the cheapest valid offer's real listing title, exactly as the build part
+    # rows (`offerTitle`) get it: from the in-memory catalog, no query
+    by_id = get_catalog()["byId"] if rows else {}
+    items = []
+    for row in rows:
+        best = (by_id.get(row.id) or {}).get("best")
+        change = price_change(row.best_price, before30.get(row.id))
+        items.append({
             "id": row.id,
             "category": row.category,
             "brand": row.brand,
@@ -570,9 +584,9 @@ def query_products(q: dict) -> dict:
             "offerCount": row.offer_count,
             "perfIndex": perf_of(row),
             "imageUrl": row.image,
-        }
-        for row in qs[start:start + per_page]
-    ]
+            "change30Pct": change["pct"] if change else None,
+            "offerTitle": best.get("title") if best else None,
+        })
     return {"items": items, "total": total, "page": page, "pages": pages}
 
 
@@ -757,13 +771,65 @@ def get_part_detail(pid: str):
         }
         for o in offers
     ]
+    current = product["best"]["priceToman"] if product["best"] else None
     return {
         "product": product,
         "offers": offer_rows,
         "history": price_history(pid),
         "specs": build_specs(product),
         "gameFps": build_game_fps(product),
+        "priceChange": price_changes(pid, current),
     }
+
+
+# ---------------------------------------------------------------------------
+# Price change (part page `priceChange`, parts list `change30Pct`)
+# ---------------------------------------------------------------------------
+
+def local_today(now: datetime | None = None) -> date:
+    return (now or datetime.now(timezone.utc)).astimezone(LOCAL_TZ).date()
+
+
+def daily_min_at_or_before(product_ids: list[str], day: date) -> dict[str, int]:
+    """{product id: the in-stock daily minimum of the latest local (Asia/Tehran)
+    day <= `day` that has a snapshot}. ONE query for any number of products
+    (DISTINCT ON over the per-day minima, on the (product, taken_at) index)."""
+    if not product_ids:
+        return {}
+    day_end = datetime.combine(day + timedelta(days=1), dtime.min, tzinfo=LOCAL_TZ)
+    table = PriceSnapshot._meta.db_table
+    sql = f"""
+        SELECT DISTINCT ON (product_id) product_id, m FROM (
+            SELECT product_id, (taken_at AT TIME ZONE %s)::date AS day, MIN(price_toman) AS m
+            FROM {table}
+            WHERE product_id = ANY(%s) AND in_stock AND taken_at < %s
+            GROUP BY product_id, day
+        ) per_day
+        ORDER BY product_id, day DESC
+    """
+    with connection.cursor() as cur:
+        cur.execute(sql, [LOCAL_TZ.key, list(product_ids), day_end])
+        return {pid: m for pid, m in cur.fetchall()}
+
+
+def price_change(current: int | None, before: int | None) -> dict | None:
+    """{"fromToman": before, "pct": change in % (1 decimal, negative = cheaper
+    now)} or None when either price is missing."""
+    if current is None or not before:
+        return None
+    return {"fromToman": int(before), "pct": round((current - before) * 100 / before, 1)}
+
+
+def price_changes(pid: str, current: int | None, now: datetime | None = None) -> dict:
+    """`priceChange` of the part page: the current cheapest valid price against
+    the daily minimum at/just before 7 and 30 local days ago (null when there
+    is no snapshot that old, or no current price)."""
+    today = local_today(now)
+    out = {}
+    for key, days in (("d7", 7), ("d30", 30)):
+        before = daily_min_at_or_before([pid], today - timedelta(days=days)).get(pid) if current is not None else None
+        out[key] = price_change(current, before)
+    return out
 
 
 def price_history(pid: str, days: int = HISTORY_DAYS, now: datetime | None = None) -> list[dict]:

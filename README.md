@@ -71,7 +71,7 @@ npm run dev
 
 چرا «تأییدشده»: ترب کم‌ترین قیمتِ اعلام‌شده را نشان می‌دهد و چند لیستینگ کهنه یا طعمه هست (یک RTX 5070 Ti با ۱۷۳ میلیون، SSD یک ترابایت با ۲٫۹ میلیون). قیمت پایه = ارزان‌ترین لیستینگی که لیستینگ متمایز دیگری تا ۵۰٪ بالاترش داشته باشد؛ اگر کمتر از ۳ لیستینگ معتبر برگردد جست‌وجو تکرار می‌شود (ترب نتایج را بین درخواست‌ها بُر می‌زند). خنک‌کننده‌ها از روی عنوان طبقه‌بندی می‌شوند (فن استوک و خنک‌کننده‌ی مایع هرگز قیمتِ tier تاور را نمی‌گذارند)، و تیر رم وقتی ارزان‌تر باشد به‌صورت جفتِ نصف‌ظرفیت قیمت می‌خورد («۲ عدد: …»).
 
-> **حداقل هر ۳ روز اجرا کنید** — کاتالوگ عروضی را که ۷۲ ساعت دیده نشده‌اند حذف می‌کند و بدون تازه‌سازی، همه‌ی بیلدها «نتیجه‌ای نیست» می‌شوند: `python backend/manage.py torob_prices --delay-ms 8000 --retries 2 --retry-wait-min 25`. ترب بارهای پیاپی را با HTTP 490 محدود می‌کند و سهمیه به درخواست‌های اخیر همین IP بستگی دارد، نه فقط به فاصله‌ی بین درخواست‌ها؛ `--retries` جستجوهای ردشده را بعد از یک استراحت تکرار می‌کند. در ویندوز `backend/scripts/refresh_prices.ps1` همین کار را با لاگ (`%LOCALAPPDATA%\Torobchin\torob-prices.log`) انجام می‌دهد و می‌توان آن را روزانه در Task Scheduler گذاشت. کراولر `crawl` به‌عمد torob.com را کراول نمی‌کند (تجمیع‌کننده است، نه فروشگاه) — این دستور مستقیم API عمومی آن را با تأخیر مؤدبانه می‌خواند.
+> **حداقل هر ۳ روز اجرا کنید** — کاتالوگ عروضی را که ۷۲ ساعت دیده نشده‌اند حذف می‌کند و بدون تازه‌سازی، همه‌ی بیلدها «نتیجه‌ای نیست» می‌شوند: `python backend/manage.py torob_prices --delay-ms 8000 --retries 2 --retry-wait-min 25`. ترب بارهای پیاپی را با HTTP 490 محدود می‌کند و سهمیه به درخواست‌های اخیر همین IP بستگی دارد، نه فقط به فاصله‌ی بین درخواست‌ها؛ `--retries` جستجوهای ردشده را بعد از یک استراحت تکرار می‌کند. تازه‌سازی روزانه حالا سرویس `prices` در Docker Compose است (پایین‌تر، «استقرار»)؛ `backend/scripts/refresh_prices.ps1` برای اجرای دستی در ویندوز می‌ماند (لاگ: `%LOCALAPPDATA%\Torobchin\torob-prices.log`). دو اجرا هم‌زمان ممکن نیست: اجرای دوم با کد خروج ۵ و پیام `ANOTHER RUN IS IN PROGRESS` بدون هیچ درخواستی به ترب تمام می‌شود. کراولر `crawl` به‌عمد torob.com را کراول نمی‌کند (تجمیع‌کننده است، نه فروشگاه) — این دستور مستقیم API عمومی آن را با تأخیر مؤدبانه می‌خواند.
 
 > اسکریپت بعد از اجرای موفق، تاریخچه‌ی قیمت را کوچک می‌کند (`manage.py prune_snapshots`: قدیمی‌تر از ۳۰ روز → یک ردیف در روز برای هر کالا، قدیمی‌تر از ۳۶۵ روز → حذف) و در پایان هر اجرا `manage.py price_age --max-hours 48` را اجرا می‌کند: اگر تازه‌ترین قیمت واقعی بیش از ۴۸ ساعت عمر داشته باشد، خطی با `STALE PRICES` در لاگ می‌نویسد. همین وضعیت در `GET /api/health` (فیلد `stale`) هم دیده می‌شود. تاریخچه‌ی قیمت هر کالا با عوض‌شدن یا حذف آگهی ترب از بین نمی‌رود.
 
@@ -137,4 +137,45 @@ docker compose exec api python manage.py seed            # اولین بار
 docker compose exec api python manage.py seed_sample_offers
 ```
 
-سه سرویس بالا می‌آید: `db` (پستگرس، volume دائمی)، `api` (Django + gunicorn؛ مهاجرت را خودش اجرا می‌کند)، `web` (Next.js standalone، پورت ۳۰۰۰). روی یک PaaS ایرانی (مثل لیارا یا ابر آروان) مستقر کنید تا داوران بدون VPN بتوانند باز کنند.
+سرویس‌ها:
+
+| سرویس | کار | پورت روی میزبان |
+|---|---|---|
+| `edge` | Caddy؛ **تنها ورودی HTTP از بیرون**؛ `X-Forwarded-For` را با آدرس واقعی کلاینت بازنویسی می‌کند و به `web` می‌فرستد (`caddy/Caddyfile`) | `${HTTP_PORT:-80}` و `${HTTPS_PORT:-443}` |
+| `web` | Next.js standalone | فقط `127.0.0.1:3000` |
+| `api` | Django + gunicorn؛ مهاجرت را خودش اجرا می‌کند | فقط `127.0.0.1:8000` |
+| `db` | پستگرس ۱۷، volume دائمی | فقط `127.0.0.1:5433` |
+| `prices` | تازه‌سازی روزانه‌ی قیمت ترب (`manage.py price_scheduler`) | — |
+| `backup` | `pg_dump` روزانه در `${BACKUP_DIR:-./backups}` | — |
+
+متغیرهای compose در `frameyab/.env` (نمونه: `.env.example`): `POSTGRES_PASSWORD`، `ADMIN_TOKEN`، `SITE_ADDRESS` (پیش‌فرض `:80` = HTTP ساده؛ یک دامنه = HTTPS خودکار، که پورت‌های ۸۰ و ۴۴۳ را مستقیم از اینترنت لازم دارد)، `HTTP_PORT`، `HTTPS_PORT`، `PRICE_REFRESH_AT` (۰۹:۰۰ به وقت تهران)، `PRICE_CATCHUP_DELAY_S` (۱۲۰)، `PRICE_MIN_GAP_HOURS` (۶)، `BACKUP_DIR`، `BACKUP_AT` (۰۳:۳۰)، `BACKUP_KEEP` (۱۴).
+
+**در پروداکشن فقط پورت‌های `edge` را باز کنید.** اگر `web` مستقیم در دسترس باشد، هر کلاینت می‌تواند `X-Forwarded-For` دلخواه بفرستد و برای هر درخواست سهمیه‌ی محدودیت نرخ تازه بگیرد (پیش از اضافه‌شدن `edge` واقعاً همین‌طور بود). اگر جلوی Caddy یک CDN یا load balancer دیگر هست، باید `trusted_proxies` در Caddyfile تنظیم شود، وگرنه آدرس آن پراکسی به‌جای کاربر شمرده می‌شود. در Docker Desktop (ویندوز/مک) Caddy به‌جای IP کاربر آدرس gateway داکر را می‌بیند، پس همه‌ی کاربران یک سهمیه‌ی مشترک دارند؛ روی لینوکس IP واقعی می‌رسد.
+
+**قیمت‌ها (`prices`)**: هر روز در `PRICE_REFRESH_AT` به ترتیب `torob_prices --delay-ms 8000 --size 100 --retries 2 --retry-wait-min 25`، سپس `prune_snapshots` (فقط اگر قیمت نوشته شد: خروج ۰ یا ۴) و `price_age` اجرا می‌شود. با شروع سرویس فقط وقتی اجرای جبرانی (بعد از ۱۲۰ ثانیه) انجام می‌شود که آخرین تازه‌سازی بیش از ۲۴ ساعت پیش بوده باشد؛ ری‌استارت به‌تنهایی اجرا راه نمی‌اندازد. وضعیت:
+
+```bash
+docker compose logs -f prices                 # تصمیم شروع («catch-up decision») و زمان اجرای بعدی
+docker compose exec prices python manage.py price_scheduler --check
+curl -s http://127.0.0.1:8000/api/health      # فیلد lastPriceRun
+curl -s -H "x-admin-token: $ADMIN_TOKEN" "http://127.0.0.1:8000/api/admin/price-runs?limit=10"
+```
+
+کدهای خروج `torob_prices`: ۰ موفق، ۴ جست‌وجوهای ناموفق زیاد (قیمت‌های پیداشده نوشته شدند)، ۵ اجرای دیگری قفل را دارد (کاری نشد)، ۱ خطا، ۱۴۳ توقف با SIGTERM. هر اجرا (به‌جز dry-run و کد ۵) یک ردیف `PriceRun` می‌نویسد.
+
+**غیرفعال کردن تسک قدیمی ویندوز** (بعد از بالا آمدن `prices` روی همین ماشین؛ تا وقتی غیرفعال نشده، قفل اجرا مانع اجرای هم‌زمان می‌شود ولی هر روز یکی از دو اجرا با کد ۵ رد می‌شود):
+
+```powershell
+Disable-ScheduledTask -TaskName "Torobchin price refresh"     # یا: schtasks /Change /TN "Torobchin price refresh" /DISABLE
+```
+
+**پشتیبان (`backup`)**: هر روز `BACKUP_AT` یک فایل `frameyab-YYYYmmdd-HHMMSS.dump` (فرمت custom، `pg_dump -Fc`) در `BACKUP_DIR`؛ ۱۴ فایل آخر می‌ماند. اگر با شروع سرویس جدیدترین فایل بیش از ۲۴ ساعت عمر داشته باشد، فوراً یکی می‌سازد. پشتیبان دستی: `docker compose exec backup pg-backup.sh now`. بازیابی (روش کامل در `backend/README.md`):
+
+```bash
+docker compose stop api prices web
+docker compose exec backup dropdb frameyab && docker compose exec backup createdb frameyab
+docker compose exec backup pg_restore --no-owner --exit-on-error -d frameyab /backups/frameyab-YYYYmmdd-HHMMSS.dump
+docker compose start api prices web
+```
+
+روی یک PaaS ایرانی (مثل لیارا یا ابر آروان) مستقر کنید تا داوران بدون VPN بتوانند باز کنند.
