@@ -10,6 +10,9 @@ COPY . .
 # rewrites() bakes API_ORIGIN into the standalone routes-manifest at build time
 ARG API_ORIGIN=http://api:8000
 ENV API_ORIGIN=${API_ORIGIN}
+# small servers (1 GB): skip lint/type-check in the image build (next.config.ts)
+ENV SKIP_BUILD_CHECKS=1
+ENV NEXT_TELEMETRY_DISABLED=1
 # public/ may be empty (and then absent from a git checkout); the run stage copies it
 RUN mkdir -p public && npm run build
 

@@ -19,9 +19,17 @@ const SECURITY_HEADERS = [
 // client-side relative fetch("/api/...") calls working without CORS.
 // NOTE: rewrites are baked into the standalone build — pass API_ORIGIN as a
 // build ARG in Docker (defaults there to http://api:8000).
+// SKIP_BUILD_CHECKS=1 (set by the Dockerfile) skips lint + type-check inside
+// `next build`: on a 1 GB server that step gets OOM-killed. Run `npm run lint`
+// and `npx tsc --noEmit` locally / in CI instead.
+const skipBuildChecks = process.env.SKIP_BUILD_CHECKS === "1";
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  eslint: { ignoreDuringBuilds: skipBuildChecks },
+  typescript: { ignoreBuildErrors: skipBuildChecks },
+  experimental: { webpackMemoryOptimizations: true },
   images: {
     remotePatterns: OPTIMIZED_IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname })),
     // product photos change rarely: let the optimizer keep them a day
