@@ -4,7 +4,8 @@ Windows scheduled task "Torobchin price refresh").
 Every day at PRICE_REFRESH_AT (default 09:00, Asia/Tehran) it runs, each as a
 child process whose output goes to this container's stdout:
 
-  1. torob_prices --delay-ms 8000 --size 100 --retries 2 --retry-wait-min 25 --trigger schedule
+  1. torob_prices --delay-ms $PRICE_DELAY_MS (180000: one search every 3 min, ~3 h)
+     --size 100 --retries 2 --retry-wait-min $PRICE_RETRY_WAIT_MIN (60) --trigger schedule
   2. prune_snapshots              (only when step 1 wrote prices: exit 0 or 4)
   3. price_age --max-hours 48     (always; logs STALE PRICES / LOW PRICE COVERAGE)
 
@@ -39,10 +40,23 @@ from core import price_schedule as ps
 
 logger = logging.getLogger("core.prices")
 
-TOROB_ARGS = [
-    "torob_prices", "--delay-ms", "8000", "--size", "100",
-    "--retries", "2", "--retry-wait-min", "25", "--trigger", "schedule",
-]
+# Torob's burst quota is roughly a few dozen searches per hour per IP, and a
+# throttled IP stays blocked for about an hour. 8 s spacing (62 searches in
+# ~10 min) was throttled after one search on 2026-11-29, so the daily run is
+# spread over the day instead: 3 min apart, ~3 h for the full catalog.
+DEFAULT_DELAY_MS = 180_000
+DEFAULT_RETRY_WAIT_MIN = 60
+
+
+def torob_args() -> list[str]:
+    delay_ms = int(_env_float("PRICE_DELAY_MS", DEFAULT_DELAY_MS))
+    retry_wait = int(_env_float("PRICE_RETRY_WAIT_MIN", DEFAULT_RETRY_WAIT_MIN))
+    return [
+        "torob_prices", "--delay-ms", str(delay_ms), "--size", "100",
+        "--retries", "2", "--retry-wait-min", str(retry_wait), "--trigger", "schedule",
+    ]
+
+
 DB_RETRY_S = 30
 # longest single sleep: the wall clock is re-read after each one (host sleep,
 # clock changes)
@@ -138,7 +152,7 @@ class Command(BaseCommand):
         """One refresh: torob_prices, prune_snapshots (if prices were written),
         price_age. Never raises."""
         logger.info("price refresh (%s) started", label)
-        code = self._step(TOROB_ARGS)
+        code = self._step(torob_args())
         if code == 4:
             logger.warning("TOO MANY FAILED SEARCHES (torob_prices exit=4) - prices that were found are written")
         elif code == 5:

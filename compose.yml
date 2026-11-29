@@ -115,6 +115,10 @@ services:
       PRICE_REFRESH_AT: ${PRICE_REFRESH_AT:-09:00}
       PRICE_CATCHUP_DELAY_S: ${PRICE_CATCHUP_DELAY_S:-120}
       PRICE_MIN_GAP_HOURS: ${PRICE_MIN_GAP_HOURS:-6}
+      # spacing between Torob searches: 3 min keeps under its per-IP quota
+      # (a full run takes ~3 h); cool-down after a throttled pass
+      PRICE_DELAY_MS: ${PRICE_DELAY_MS:-180000}
+      PRICE_RETRY_WAIT_MIN: ${PRICE_RETRY_WAIT_MIN:-60}
       # the refresh writes in one transaction that may take longer than the API's 5 s limit
       DB_STATEMENT_TIMEOUT_MS: "0"
       DB_POOL: "0"

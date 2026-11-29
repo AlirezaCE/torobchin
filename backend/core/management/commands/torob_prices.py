@@ -204,21 +204,36 @@ def _make_client() -> httpx.Client:
 # search
 # ---------------------------------------------------------------------------
 
-def _search(client, query: str, size: int, log=None, retries: int = 2):
+THROTTLED = 490
+# consecutive throttled searches after which the rest of a pass is skipped
+THROTTLE_BREAKER = 3
+
+
+def _search(client, query: str, size: int, log=None, retries: int = 2, state: dict | None = None):
     """Run one Torob search. Returns the results list, or None when the
-    request itself failed (rate limit / network) after retries."""
+    request itself failed (rate limit / network) after retries. `state`, when
+    given, receives the last HTTP status under "status"."""
     status = None
     for attempt in range(retries + 1):
+        status = None
         try:
             res = client.get(SEARCH_URL, params={"q": query, "size": size})
             status = res.status_code
             res.raise_for_status()
+            if state is not None:
+                state["status"] = status
             return (res.json() or {}).get("results", [])
         except Exception:
-            if attempt >= retries:
+            # HTTP 490 is Torob's burst limit, and its quota spans about an
+            # hour: a retry seconds later only spends more of it (2026-11-29:
+            # each throttled search sent 3 requests and the IP never recovered
+            # in a 62-search pass). Leave it to the pass-level cool-down.
+            if attempt >= retries or status == THROTTLED:
                 break
-            # Torob soft-blocks bursts (429/403); wait it out, then some.
+            # other soft blocks (429/403) and network errors: wait, then retry
             time.sleep(5.0 if attempt == 0 else 20.0)
+    if state is not None:
+        state["status"] = status
     if log is not None:
         log(f"search failed for {query!r} (status {status})")
     return None
@@ -617,9 +632,24 @@ class Command(BaseCommand):
                     )
                     time.sleep(retry_wait_min * 60)
                 still_failed = []
+                throttled_in_row = 0
                 for i, unit in enumerate(todo):
-                    if not self._search_unit(client, unit, size, delay_ms, fetched, missed, searched, unchecked, pause=i < len(todo) - 1):
+                    if throttled_in_row >= THROTTLE_BREAKER:
+                        # the IP is over its quota: further requests only extend
+                        # the block, so keep the rest for the next pass
+                        self.stdout.write(
+                            f"{throttled_in_row} searches in a row throttled (HTTP {THROTTLED}) — "
+                            f"skipping the other {len(todo) - i} until the cool-down"
+                        )
+                        still_failed.extend(todo[i:])
+                        break
+                    self._search_state = {}
+                    if self._search_unit(client, unit, size, delay_ms, fetched, missed, searched, unchecked, pause=i < len(todo) - 1):
+                        throttled_in_row = 0
+                    else:
                         still_failed.append(unit)
+                        throttled = self._search_state.get("status") == THROTTLED
+                        throttled_in_row = throttled_in_row + 1 if throttled else 0
                 todo = still_failed
                 if not todo or dry_run:
                     break
@@ -767,7 +797,7 @@ class Command(BaseCommand):
         the search itself failed (nothing recorded), so the caller can repeat it."""
         cat, label, query, picker, picker_args, product_ids = unit
         searched.add(cat)
-        results = _search(client, query, size, log=self.stdout.write)
+        results = _search(client, query, size, log=self.stdout.write, state=getattr(self, "_search_state", None))
         if results is None:
             self.stdout.write(f"  [{cat}:{label}] SEARCH FAILED")
             if pause:

@@ -267,3 +267,20 @@ def test_admin_price_runs_paginated(db, monkeypatch):
     assert body["rows"][0]["startedAt"] > body["rows"][1]["startedAt"]  # newest first
     assert c.get("/api/admin/price-runs?limit=999", **h).json()["limit"] == 200
     assert c.get("/api/admin/price-runs?limit=abc", **h).status_code == 400
+
+
+def test_scheduled_run_spreads_searches_over_the_day(monkeypatch):
+    """2026-11-29: 8 s spacing got throttled after one search; the daily run
+    now waits 3 min between searches (~3 h for the catalog), set by env."""
+    monkeypatch.delenv("PRICE_DELAY_MS", raising=False)
+    monkeypatch.delenv("PRICE_RETRY_WAIT_MIN", raising=False)
+    args = price_scheduler.torob_args()
+    assert args[args.index("--delay-ms") + 1] == "180000"
+    assert args[args.index("--retry-wait-min") + 1] == "60"
+    assert args[-2:] == ["--trigger", "schedule"]
+
+    monkeypatch.setenv("PRICE_DELAY_MS", "120000")
+    monkeypatch.setenv("PRICE_RETRY_WAIT_MIN", "bogus")  # invalid -> default
+    args = price_scheduler.torob_args()
+    assert args[args.index("--delay-ms") + 1] == "120000"
+    assert args[args.index("--retry-wait-min") + 1] == "60"

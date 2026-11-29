@@ -440,12 +440,12 @@ def test_command_repeats_a_throttled_search_after_the_cooldown(db, seeded, monke
     monkeypatch.setattr(torob_prices.time, "sleep", lambda seconds: None)  # skip the back-off and cool-down
 
     class ThrottledClient(FakeClient):
-        """Answers the first three requests for a query with HTTP 490 — one for
-        each attempt _search makes on its own."""
+        """Answers the first request for a query with HTTP 490 (_search does
+        not repeat a 490 on its own; the pass-level retry does)."""
 
         def __init__(self, responses, throttled):
             super().__init__(responses)
-            self.throttled = {query: 3 for query in throttled}
+            self.throttled = {query: 1 for query in throttled}
 
         def get(self, url, params=None):
             left = self.throttled.get(params["q"], 0)
@@ -480,6 +480,46 @@ def test_command_repeats_a_throttled_search_after_the_cooldown(db, seeded, monke
     assert "retry 1/2: 1 of 2 searches failed" in text
     assert text.rstrip().endswith("searchFailed=0 staleOffersPruned=0 sampleOffersDeleted=0 (categories: gpu)")
     assert Offer.objects.get(product=seeded["gpu2"], shop_id="torob").price_toman == 263 * M
+
+
+def test_throttled_search_is_not_repeated_inline_and_a_streak_ends_the_pass(db, seeded, monkeypatch):
+    """2026-11-29: once the IP was over Torob's quota, every search sent three
+    requests (two quick retries) and the 62-search pass kept the block alive.
+    A 490 is now not retried inline, and THROTTLE_BREAKER throttled searches in
+    a row skip the rest of the pass until the cool-down."""
+    monkeypatch.setattr(torob_prices.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(torob_prices, "THROTTLE_BREAKER", 1)
+    requests: list[str] = []
+
+    class AlwaysThrottled:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def get(self, url, params=None):
+            requests.append(params["q"])
+
+            class _Throttled:
+                status_code = 490
+
+                def raise_for_status(self):
+                    raise torob_prices.httpx.HTTPError("490 Too Many Requests")
+
+                def json(self):
+                    return {}
+
+            return _Throttled()
+
+    monkeypatch.setattr(torob_prices, "_make_client", lambda: AlwaysThrottled())
+    out = io.StringIO()
+    call_command("torob_prices", "--delay-ms", "0", "--retries", "1", "--retry-wait-min", "0", stdout=out)
+    # two searches per pass, but the first 490 ends each pass: one request per pass
+    assert len(requests) == 2
+    text = out.getvalue()
+    assert "1 searches in a row throttled (HTTP 490) — skipping the other 1 until the cool-down" in text
+    assert "searchFailed=2" in text
 
 
 def test_command_dry_run_and_keep_sample(db, seeded, monkeypatch):

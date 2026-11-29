@@ -186,8 +186,9 @@ For every catalog product the command stores ONE Torob listing as the price basi
 
 Run it from inside Iran at least every 3 days (`OFFER_MAX_AGE_HOURS`; daily is right). Torob limits bursts with
 HTTP 490 and the quota depends on what the IP did in the last hour or so, not only on the delay: a daily run
-started 30 min after a manual one lost 28 of its 65 searches at 8 s spacing. Use `--delay-ms 8000 --retries 2
---retry-wait-min 25` (what `backend/scripts/refresh_prices.ps1` does for the Windows scheduled task).
+started 30 min after a manual one lost 28 of its 65 searches at 8 s spacing, and on 2026-11-29 8 s spacing was
+throttled after one search. A throttled search is not retried inline; three in a row end the pass until the
+cool-down. Use `--delay-ms 180000 --retries 2 --retry-wait-min 60` (one search every 3 min, ~3 h for the catalog).
 
 ## Budget scale
 
@@ -374,7 +375,8 @@ clamped, not rejected (`/build?budget=80` → 150).
 - `manage.py price_scheduler` (compose service `prices`, same image as `api`,
   `restart: unless-stopped`) replaces the Windows scheduled task "Torobchin price refresh". Daily at
   `PRICE_REFRESH_AT` (09:00, Asia/Tehran) it runs, as child processes logging to stdout,
-  `torob_prices --delay-ms 8000 --size 100 --retries 2 --retry-wait-min 25 --trigger schedule`,
+  `torob_prices --delay-ms $PRICE_DELAY_MS --size 100 --retries 2 --retry-wait-min $PRICE_RETRY_WAIT_MIN --trigger schedule`
+  (defaults 180000 and 60: one search every 3 min, ~3 h),
   then `prune_snapshots` (only after exit 0 or 4), then `price_age --max-hours 48`. A failed step is
   logged; the scheduler carries on.
 - **Catch-up**: decided once at start — only when the last refresh is older than 24 h, after
@@ -400,8 +402,8 @@ clamped, not rejected (`/build?budget=80` → 150).
 - Operate: `docker compose logs -f prices` (start-up line `catch-up decision: last refresh ... ->
   no catch-up | RUN in 120 s`, then `waiting: next daily run at ...`);
   `docker compose exec prices python manage.py price_scheduler --check` prints the same decisions
-  and exits. A manual run: `docker compose exec prices python manage.py torob_prices --delay-ms 8000
-  --retries 2 --retry-wait-min 25` (or `scripts/refresh_prices.ps1` on Windows; it logs exit 5).
+  and exits. A manual run: `docker compose exec prices python manage.py torob_prices --delay-ms 180000
+  --retries 2 --retry-wait-min 60` (or `scripts/refresh_prices.ps1` on Windows; it logs exit 5).
 - **Disable the old Windows task** once `prices` runs on the machine that has the Iranian IP
   (until then the lock keeps the two apart, and one of them exits 5 each day):
   `Disable-ScheduledTask -TaskName "Torobchin price refresh"` (or
