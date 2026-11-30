@@ -10,7 +10,6 @@ import PartsList from "./PartsList";
 import CompatChecklist from "./CompatChecklist";
 import BuildFilters from "./BuildFilters";
 import DataStatusLine from "./DataStatusLine";
-import SampleBanner from "./SampleBanner";
 import BuildSummaryHeader, { buildSummaryTitle } from "./BuildSummaryHeader";
 import NoResultState from "./NoResultState";
 import SwapPanel from "./SwapPanel";
@@ -125,7 +124,6 @@ export default function BuildResultsClient({
       />
 
       <DataStatusLine dataStatus={dataStatus} shopNames={shopNames} />
-      {dataStatus.isSample && <SampleBanner />}
 
       {customFailed && (
         <p role="status" className="print:hidden text-sm leading-6 bg-warn-bg text-warn-ink rounded-lg p-3">

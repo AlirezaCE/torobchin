@@ -7,7 +7,6 @@ export const faBuild = {
   dataStatus: (shops: string, ago: string) => `قیمت‌ها از ${shops} فروشگاه • آخرین به‌روزرسانی: ${ago}`,
   dataStatusTorob: (ago: string) => `قیمت‌ها از ترب • آخرین به‌روزرسانی: ${ago}`,
   copyFailed: "کپی نشد؛ لینک را از نوار آدرس کپی کن.",
-  sampleBanner: "این قیمت‌ها آزمایشی‌اند و واقعی نیستند. برای قیمت واقعی، اسکریپت جمع‌آوری قیمت را اجرا کنید.",
   selected: "انتخاب‌شده",
   estimatedPrice: "قیمت تخمینی",
   delta: {
