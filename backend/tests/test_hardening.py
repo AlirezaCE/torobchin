@@ -182,7 +182,7 @@ def test_empty_catalog_build_upgrade_daily_are_not_500(db):
 
 def test_stale_sample_offer_never_wins_but_estimated_stays(seeded):
     gpu = seeded["gpu"]
-    old = timezone.now() - timedelta(hours=100)
+    old = timezone.now() - timedelta(hours=400)
     sample = Shop.objects.get(id="sample-1")
     # a much cheaper but expired SAMPLE offer
     Offer.objects.create(

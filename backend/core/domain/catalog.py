@@ -72,8 +72,8 @@ def catalog_ttl_max_s() -> float:
 
 
 def offer_max_age_hours() -> float:
-    v = env_num("OFFER_MAX_AGE_HOURS", 72)
-    return v if (v == v and v != float("inf") and v > 0) else 72  # Number.isFinite && > 0
+    v = env_num("OFFER_MAX_AGE_HOURS", 336)
+    return v if (v == v and v != float("inf") and v > 0) else 336  # Number.isFinite && > 0
 
 
 def offer_cutoff() -> datetime:

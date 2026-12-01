@@ -188,7 +188,7 @@ For every catalog product the command stores ONE Torob listing as the price basi
    the command writes what it found and then exits with **code 4** (`TOO MANY FAILED SEARCHES` on
    stderr); the `prices` service logs it, still prunes, and still runs `price_age`.
 
-Run it from inside Iran at least every 3 days (`OFFER_MAX_AGE_HOURS`; daily is right). Torob limits bursts with
+Run it from inside Iran daily; a price stays usable for 14 days (`OFFER_MAX_AGE_HOURS`, 336 h) so Torob throttling for a few days does not empty the catalog. Torob limits bursts with
 HTTP 490 and the quota depends on what the IP did in the last hour or so, not only on the delay: a daily run
 started 30 min after a manual one lost 28 of its 65 searches at 8 s spacing, and on 2026-11-29 8 s spacing was
 throttled after one search. A throttled search is not retried inline; three in a row end the pass until the
@@ -299,7 +299,7 @@ clamped, not rejected (`/build?budget=80` → 150).
   `generator.hard_constraints`); when the current RAM is below an app's `ramGb` every result
   carries a «رم فعلی (...) ... کم است» warning. Games-only upgrades are unchanged.
 - **Offer validity** is the same for every shop: in stock, price > 0, seen within
-  `OFFER_MAX_AGE_HOURS` (72) — sample shops included. Only the `estimated` pseudo-shop
+  `OFFER_MAX_AGE_HOURS` (336 = 14 days) — sample shops included. Only the `estimated` pseudo-shop
   (`seed_sample_offers --only-generic`, MSRP-based prices flagged `isEstimated`) never expires.
   `/api/parts/<id>` lists no expired offer (each row has `lastSeenAt`), `/api/meta` `stats`
   counts valid offers and the shops that have them.

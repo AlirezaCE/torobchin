@@ -73,8 +73,8 @@ def seeded(db):
             match_method="manual", match_confidence=1,
         )
         PriceSnapshot.objects.create(offer=offer, price_toman=(10 + i) * M, in_stock=True)
-    # expired real-shop offer (older than OFFER_MAX_AGE_HOURS=72) -> not valid
-    old = timezone.now() - timedelta(hours=100)
+    # expired real-shop offer (older than OFFER_MAX_AGE_HOURS=336) -> not valid
+    old = timezone.now() - timedelta(hours=400)
     Offer.objects.create(
         url="https://a.example/gpu-old", shop=real_shop, product=gpu, title="RTX 4060",
         price_toman=1 * M, in_stock=True, match_method="manual", match_confidence=1,

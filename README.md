@@ -60,7 +60,7 @@
 
 | داده | منبع | وضعیت |
 |---|---|---|
-| قیمت قطعات | API جست‌وجوی عمومی ترب، روزانه | واقعی؛ هر قیمت ۷۲ ساعت معتبر است |
+| قیمت قطعات | API جست‌وجوی عمومی ترب، روزانه | واقعی؛ هر قیمت ۱۴ روز معتبر است |
 | شاخص تک‌هسته/چندهسته‌ی پردازنده | Cinebench 2024 | واقعی (۴ پردازنده از Cinebench R23 تبدیل شده‌اند) |
 | شاخص رندر GPU | Blender Open Data (Cycles) | واقعی (به‌جز RX 580 که تخمینی است) |
 | وزن پروفایل‌های نرم‌افزار | برازش روی نتایج عمومی PugetBench و Blender | واقعی؛ «معماری بلادرنگ» و CAD تحلیلی‌اند |
@@ -157,7 +157,7 @@ E2E_BASE_URL=http://localhost:3000 npm run e2e    # Playwright روی سایتِ
 متغیرهای compose در `.env` (نمونه: `.env.example`): `POSTGRES_PASSWORD`، `ADMIN_TOKEN`، `SITE_ADDRESS` (پیش‌فرض `:80` = HTTP ساده؛ یک دامنه = HTTPS خودکار)، `HTTP_PORT`، `HTTPS_PORT`، `PRICE_REFRESH_AT` (۰۹:۰۰ به وقت تهران)، `PRICE_DELAY_MS` (۱۸۰۰۰۰)، `PRICE_CATCHUP_DELAY_S`، `PRICE_MIN_GAP_HOURS`، `BACKUP_DIR`، `BACKUP_AT`، `BACKUP_KEEP`.
 
 - **فقط پورت‌های `edge` را باز کنید.** اگر `web` مستقیم در دسترس باشد، هر کلاینت می‌تواند `X-Forwarded-For` دلخواه بفرستد و محدودیت نرخ را دور بزند. اگر جلوی Caddy یک CDN یا load balancer هست، `trusted_proxies` را در Caddyfile تنظیم کنید.
-- **قیمت‌ها:** هر روز در `PRICE_REFRESH_AT`، `torob_prices` (حدود ۳ ساعت)، سپس `prune_snapshots` و `price_age`. هر قیمت ۷۲ ساعت معتبر است (`OFFER_MAX_AGE_HOURS`)؛ بدون تازه‌سازی، بیلدها «نتیجه‌ای نیست» می‌شوند. دو اجرای هم‌زمان ممکن نیست (قفل پستگرس؛ اجرای دوم با کد ۵ تمام می‌شود). وضعیت: `docker compose logs -f prices` و فیلدهای `stale` و `lastPriceRun` در `GET /api/health`.
+- **قیمت‌ها:** هر روز در `PRICE_REFRESH_AT`، `torob_prices` (حدود ۳ ساعت)، سپس `prune_snapshots` و `price_age`. هر قیمت ۱۴ روز معتبر است (`OFFER_MAX_AGE_HOURS`=336)؛ جست‌وجوی موفق آگهی‌های حذف‌شده را پاک می‌کند، پس این مهلت فقط وقتی ترب درخواست‌ها را رد می‌کند (HTTP 490) کاتالوگ را زنده نگه می‌دارد. دو اجرای هم‌زمان ممکن نیست (قفل پستگرس؛ اجرای دوم با کد ۵ تمام می‌شود). وضعیت: `docker compose logs -f prices` و فیلدهای `stale` و `lastPriceRun` در `GET /api/health`.
 - **پشتیبان:** `docker compose exec backup pg-backup.sh now`. روش بازیابی در `backend/README.md`.
 - روی یک سرور یا PaaS داخل ایران مستقر کنید تا هم ترب جواب بدهد و هم داوران بدون VPN سایت را باز کنند.
 

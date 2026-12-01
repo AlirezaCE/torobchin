@@ -216,7 +216,7 @@ def test_invalid_part_sets_are_400(seeded_catalog):
     assert Client().get("/api/build/custom").status_code == 405
     # only valid offers count: once every offer of the GPU is stale (older
     # than OFFER_MAX_AGE_HOURS) the product has no price and is refused
-    Offer.objects.filter(product_id=parts["gpu"]).update(last_seen_at=timezone.now() - timedelta(hours=100))
+    Offer.objects.filter(product_id=parts["gpu"]).update(last_seen_at=timezone.now() - timedelta(hours=400))
     reset_catalog_cache()
     assert _post("/api/build/custom", {"request": GAMING, "parts": parts}).status_code == 400
 
