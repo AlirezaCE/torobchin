@@ -18,6 +18,13 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Django backend: its virtualenv ships third-party JS (admin static files)
+      "backend/**",
+      "backups/**",
+      "coverage/**",
+      "test-results/**",
+      "playwright-report/**",
+      "e2e/test-results/**",
     ],
   },
 ];

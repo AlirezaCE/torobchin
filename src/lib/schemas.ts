@@ -30,18 +30,18 @@ export const BuildQuerySchema = z.preprocess((sp) => {
   // any finite number is brought into the scale (old links, hand-typed URLs);
   // only garbage ("abc", missing) is rejected
   budget: z.coerce.number().refine(Number.isFinite).transform((v) => clampBudgetM(v, BUDGET_MIN_M, BUDGET_MAX_M)),
-  games: z.string().transform((s) => s.split(",").filter(Boolean)).pipe(z.array(WorkloadIdSchema).max(3)).default("warzone"),
+  games: z.string().transform((s) => s.split(",").filter(Boolean)).pipe(z.array(WorkloadIdSchema).max(3)).prefault("warzone"),
   apps: z.string().optional().transform((s) => (s ?? "").split(",").filter(Boolean)).pipe(z.array(WorkloadIdSchema).max(3)),
   res: ResSchema.default("1080p"),
   // same reading as parseHomeQuery (build-query.ts): an odd target/ram in a
   // hand-edited link falls back to the default instead of rejecting the page
-  target: z.unknown().transform((v) => parseTarget(Array.isArray(v) ? v[0] : v)),
-  ram: z.unknown().transform((v) => parseRam(Array.isArray(v) ? v[0] : v) ?? 16),
+  target: z.unknown().optional().transform((v) => parseTarget(Array.isArray(v) ? v[0] : v)),
+  ram: z.unknown().optional().transform((v) => parseRam(Array.isArray(v) ? v[0] : v) ?? 16),
   ram32: z.enum(["0", "1"]).optional(),
   usage: z.enum(["gaming", "work", "daily"]).optional(),
   // a custom build (swapped parts): undefined = none, null = malformed link
   // (the page then shows the normal results with a notice, not an error)
-  parts: z.unknown().transform((v) => parsePartsParam(v)),
+  parts: z.unknown().optional().transform((v) => parsePartsParam(v)),
 }));
 
 /** A parsed /build query (budget in MILLIONS). */
