@@ -33,7 +33,7 @@ from core.llm.client import llm_enabled
 from core.intent.rules import parse_intent_rules
 from core.matching.detect import detect_category
 from core.matching.match import suggest_candidates
-from core.models import Offer, PriceRun, PriceSnapshot, Product, Shop
+from core.models import Offer, PriceRun, PriceSnapshot, Product
 from core.ratelimit import failures_exceeded, is_rate_limited, record_failure
 from core.domain.custom import InvalidParts, run_alternatives, run_custom
 from core.schemas import (
@@ -267,10 +267,10 @@ def _curated_approximations(game_ids: list[str]) -> list[dict]:
 
 
 def _resolve_unknowns(unknowns: list[dict]) -> tuple[list[str], list[dict]]:
-    """Live-resolve at most 2 LLM unknown titles via Steam (plan §7.5).
+    """Live-resolve at most 2 LLM unknown titles via Steam.
     Falls back to the LLM's own tier guess; a title with neither is dropped.
-    Titles that do NOT resolve are counted in UnknownGameTitle (admin report,
-    plan §11 phase 3) so frequent ones get curated by hand. Never raises."""
+    Titles that do NOT resolve are counted in UnknownGameTitle (admin report)
+    so frequent ones get curated by hand. Never raises."""
     from django.utils import timezone as tz
 
     from core.models import UnknownGameTitle
@@ -696,7 +696,8 @@ def _about_payload() -> dict:
     except Exception:
         eval_results = {}
     return {
-        "shops": Shop.objects.count(),
+        # price sources that actually hold offers (disabled sample shops are not counted)
+        "shops": Offer.objects.values("shop_id").distinct().count(),
         "offers": offers,
         "matched": matched,
         "needsReview": needs_review,
@@ -758,7 +759,7 @@ def api_admin_unmatched(request):
 
 def api_admin_unknown_games(request):
     """Frequent unknown game titles (LLM-validated English, no IP / raw text)
-    so they can be curated into games.json by hand (plan §11 phase 3)."""
+    so they can be curated into games.json by hand."""
     try:
         denied = _admin_gate(request)
         if denied is not None:

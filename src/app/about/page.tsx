@@ -26,6 +26,7 @@ type AboutData = {
   evalResults: {
     matching?: { accuracy: number; n: number; date: string; method?: string };
     fps?: { mape: number; n: number; date: string };
+    workloads?: { mape: number; n: number; date: string };
   };
 };
 
@@ -43,12 +44,12 @@ export default async function AboutPage() {
 
       <div className="flex flex-col gap-4">
         <Card large>
-          <SectionTitle>ترب‌چین چیست؟</SectionTitle>
+          <SectionTitle>{faAbout.whatTitle}</SectionTitle>
           <p className="text-sm text-ink leading-6">{faAbout.what}</p>
         </Card>
 
         <Card large>
-          <SectionTitle>چطور کار می‌کند؟</SectionTitle>
+          <SectionTitle>{faAbout.howTitle}</SectionTitle>
           <div className="flex flex-wrap items-stretch gap-2">
             {faAbout.steps.map((step, i) => (
               <div key={step.title} className="flex items-center gap-2">
@@ -110,7 +111,14 @@ fps   = min(gpuFps, cpuFps)   // the lower one is the bottleneck`}
                 : faAbout.notMeasured}
               {evalResults.fps ? ` (${toFaDigits(evalResults.fps.date)})` : ""}
             </li>
+            {evalResults.workloads && (
+              <li>
+                {faAbout.workloadErr(toFaDigits(evalResults.workloads.mape), toFaDigits(evalResults.workloads.n))}
+                {` (${toFaDigits(evalResults.workloads.date)})`}
+              </li>
+            )}
           </ul>
+          {evalResults.workloads && <p className="text-[13px] text-muted leading-6 mt-2">{faAbout.workloadNote}</p>}
         </Card>
 
         <Card large>

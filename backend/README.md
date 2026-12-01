@@ -74,7 +74,7 @@ original TS script, so sample prices are bit-identical (see `tests/test_prng.py`
 | `seed_sample_offers [--only-generic]` | Deterministic sample offers / estimated prices |
 | `crawl [--shop id] [--limit n]` | Polite crawler (robots.txt, crawl-delay, 3 retries) |
 | `match [--all]` | Match offers to products (rules → LLM → manual review) |
-| `eval_matching [--llm]` | Detection accuracy on `data/labeled-titles.json` |
+| `eval_matching [--llm]` | Category + exact-model accuracy on `data/labeled-titles.json` (214 rows, 202 real Torob titles; `"chipId": null` = a model outside the catalog that must not resolve) |
 | `eval_fps` | FPS model MAPE on `data/fps-validation.json` |
 | `eval_workloads` | Reference-anchor check + software-score MAPE on `data/workload-validation.json` |
 | `fetch_game_reqs` | Fetch Steam recommended specs for `games.json` titles (offline tier data) |
@@ -83,11 +83,9 @@ original TS script, so sample prices are bit-identical (see `tests/test_prng.py`
 | `price_scheduler [--check]` | Daily price refresh loop of the compose `prices` service (see "Price service") |
 | `price_age [--max-hours 48] [--min-coverage F]` | Age of the newest real price + coverage (priced/total, oldest valid price); prints `STALE PRICES: ...` / `LOW PRICE COVERAGE: ...` and exits 1 when stale or coverage < `PRICE_COVERAGE_MIN` (0.75) |
 
-Prices come from `torob_prices` (the compose service `prices` runs it daily, see "Price service"
-below; before that the Windows scheduled task "Torobchin price refresh" ran
-`scripts/refresh_prices.ps1` daily, which stays for manual runs: torob_prices, then prune_snapshots after a successful run,
-then price_age, which writes a `STALE PRICES` line to the log when the newest price is over 48 h
-old). The shop crawler (`crawl` + `match`) is **legacy/optional**: no shop is enabled in
+Prices come from `torob_prices` (the compose service `prices` runs it daily, then
+prune_snapshots after a successful run, then price_age, which writes a `STALE PRICES` line to the
+log when the newest price is over 48 h old; see "Price service" below). The shop crawler (`crawl` + `match`) is **legacy/optional**: no shop is enabled in
 `data/shops.json` and nothing runs it on a schedule; it is kept because the admin "unmatched
 offers" review (`/admin`, `/api/admin/unmatched`, `/api/admin/match`) works on its offers.
 
@@ -127,7 +125,9 @@ Each profile carries an `evidence` note with its exact source. Optional profile 
   relatively better on AMD, Redshift worse).
 
 `manage.py eval_workloads` verifies the reference anchor and prints the MAPE over
-`data/workload-validation.json` (53 measured rows: Blender Open Data + Puget Bench). Known gap:
+`data/workload-validation.json` (53 rows: Blender Open Data + Puget Bench; the 7 reference-system
+rows are 100 by construction and are not counted, so the MAPE covers 46 systems). The weights were
+fitted on the same public sources, so the number is a goodness of fit, not a held-out test. Known gap:
 high-core Zen 4/5 parts render 15–23% faster in Cycles than their Cinebench multi index suggests.
 
 Level bands («پایه / مناسب / حرفه‌ای»): the root `levels` of `apps.json` (80 / 160) are the default. A
@@ -150,7 +150,11 @@ public Puget results (basic below the 10th percentile, pro from the 75th): with 
   tests, fixed GPU for CPU tests), highest preset, no ray tracing, native unless the `source`
   says "DLSS/FSR Quality". CS2 keeps its competitive-settings numbers: the very-high preset
   measurement for the RTX 4060 is 105.6 (1080p) / 67.5 (1440p) and 165 at 1280×960 low.
-- `manage.py eval_fps` compares the model with `data/fps-validation.json` (3 measured rows).
+- `manage.py eval_fps` compares the model with `data/fps-validation.json`: 21 held-out ComputerBase
+  rows for 10 cards other than the reference (Cyberpunk 1080p, Black Ops 6 1080p/1440p). The 3 RTX 4060
+  rows carry `"calibration": true` — the reference numbers come from them — and are shown but not
+  counted. MAPE 7.3%; the worst rows are the RTX 2060 in Cyberpunk (22%) and the RX 7600 in Black Ops 6
+  (18%): one perfIndex per card cannot express per-game vendor differences.
 - `perfIndex` was cross-checked against 3DMark Time Spy graphics scores (via howmanyfps.com) and
   against the per-game ComputerBase charts: within ±10% of the charts for mainstream cards.
   `gamingIndex` was checked against CPU-limited charts (Valorant, Red Dead Redemption 2 with an
@@ -182,7 +186,7 @@ For every catalog product the command stores ONE Torob listing as the price basi
 7. Searches that fail (Torob's HTTP 490 / network) are repeated: `--retries N` after `--retry-wait-min M`
    minutes each (default 0 = off). When more than `--max-failed` (default 5) searches still failed,
    the command writes what it found and then exits with **code 4** (`TOO MANY FAILED SEARCHES` on
-   stderr); `scripts/refresh_prices.ps1` logs it, still prunes, and still runs `price_age`.
+   stderr); the `prices` service logs it, still prunes, and still runs `price_age`.
 
 Run it from inside Iran at least every 3 days (`OFFER_MAX_AGE_HOURS`; daily is right). Torob limits bursts with
 HTTP 490 and the quota depends on what the IP did in the last hour or so, not only on the delay: a daily run
@@ -373,7 +377,7 @@ clamped, not rejected (`/build?budget=80` → 150).
 ### Price service (`prices`) and the run record
 
 - `manage.py price_scheduler` (compose service `prices`, same image as `api`,
-  `restart: unless-stopped`) replaces the Windows scheduled task "Torobchin price refresh". Daily at
+  `restart: unless-stopped`) is the only price refresher. Daily at
   `PRICE_REFRESH_AT` (09:00, Asia/Tehran) it runs, as child processes logging to stdout,
   `torob_prices --delay-ms $PRICE_DELAY_MS --size 100 --retries 2 --retry-wait-min $PRICE_RETRY_WAIT_MIN --trigger schedule`
   (defaults 180000 and 60: one search every 3 min, ~3 h),
@@ -403,12 +407,8 @@ clamped, not rejected (`/build?budget=80` → 150).
   no catch-up | RUN in 120 s`, then `waiting: next daily run at ...`);
   `docker compose exec prices python manage.py price_scheduler --check` prints the same decisions
   and exits. A manual run: `docker compose exec prices python manage.py torob_prices --delay-ms 180000
-  --retries 2 --retry-wait-min 60` (or `scripts/refresh_prices.ps1` on Windows; it logs exit 5).
-- **Disable the old Windows task** once `prices` runs on the machine that has the Iranian IP
-  (until then the lock keeps the two apart, and one of them exits 5 each day):
-  `Disable-ScheduledTask -TaskName "Torobchin price refresh"` (or
-  `schtasks /Change /TN "Torobchin price refresh" /DISABLE`).
-- The service needs the same Iranian IP as before (Torob); it never calls Steam.
+  --retries 2 --retry-wait-min 60` (exits 5 while the scheduled run holds the lock).
+- The service needs an Iranian IP (Torob); it never calls Steam.
 
 ### Backups (`backup`)
 
