@@ -1,4 +1,4 @@
-"""Workload registry (plan §8.1): the four kinds of id, invalid ids,
+"""Workload registry: the four kinds of id, invalid ids,
 benchmarked_games, and the /api/meta payload."""
 import pytest
 

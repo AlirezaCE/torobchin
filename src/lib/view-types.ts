@@ -267,7 +267,7 @@ export type BuildRequest = {
   targetFps: number | null;
 };
 
-/** One hard/soft constraint check shown next to an app row (plan §8.4). */
+/** One hard/soft constraint check shown next to an app row. */
 export type AppCheck = {
   kind: "ram" | "vram" | "ssd" | "quicksync";
   need?: number | null;

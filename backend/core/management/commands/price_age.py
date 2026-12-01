@@ -4,8 +4,7 @@ valid real price; exit 1 when the newest price is older than --max-hours
 --min-coverage (default PRICE_COVERAGE_MIN = 0.75).
 
 Output lines start with `prices ok`, `STALE PRICES:` or `LOW PRICE COVERAGE:`
-(backend/scripts/refresh_prices.ps1 logs them); /api/health reports the same
-numbers."""
+(the `prices` service logs them); /api/health reports the same numbers."""
 import sys
 
 from django.core.management.base import BaseCommand

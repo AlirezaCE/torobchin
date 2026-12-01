@@ -230,7 +230,7 @@ def search_appid_for_title(title: str, items: list[dict]) -> int | None:
 
 
 def resolve_unknown_game(title: str):
-    """Live lookup for one unknown title (plan §7.5).
+    """Live lookup for one unknown title.
 
     Order: GameSearchCache (30d) -> GameProfile -> storesearch -> appdetails
     -> parse -> persist. Returns a dict for the intent response:

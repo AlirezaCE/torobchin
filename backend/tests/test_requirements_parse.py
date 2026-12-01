@@ -1,4 +1,4 @@
-"""Steam requirements parser (plan §7.3) against saved appdetails fixtures.
+"""Steam requirements parser against saved appdetails fixtures.
 No test touches the network."""
 import json
 from pathlib import Path

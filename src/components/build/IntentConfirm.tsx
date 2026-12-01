@@ -40,7 +40,7 @@ export default function IntentConfirm({
     router.push(buildHref(valuesFromRequest({ ...parsed, ...over })));
   };
 
-  // decision §13-1: bare «رندر» maps to CPU render — offer a one-tap switch
+  // product decision: bare «رندر» maps to CPU render — offer a one-tap switch
   const renderSwitchVisible = apps.includes("render-cpu") && !apps.includes("render-gpu");
 
   return (

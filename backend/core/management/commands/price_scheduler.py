@@ -1,5 +1,4 @@
-"""Long-running daily price refresh (the compose service `prices`; replaces the
-Windows scheduled task "Torobchin price refresh").
+"""Long-running daily price refresh (the compose service `prices`).
 
 Every day at PRICE_REFRESH_AT (default 09:00, Asia/Tehran) it runs, each as a
 child process whose output goes to this container's stdout:

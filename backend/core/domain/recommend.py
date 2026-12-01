@@ -406,7 +406,7 @@ def build_card(sel: dict, input: dict, apps: list) -> dict:
     elif sel["id"] == "custom":
         explanation = custom_template_index(index_args) if use_index else custom_template(template_args)
     elif sel["id"] == "target":
-        # target is game-based even in combined mode (plan §8.4)
+        # target is game-based even in combined mode
         explanation = target_template({"targetFps": input.get("targetFps") or 0, "limiter": b["limiter"]})
     else:
         explanation = best_template_index(index_args) if use_index else best_template(template_args)

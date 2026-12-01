@@ -56,7 +56,7 @@ def test_matches_app_keywords_and_generic_phrases():
     assert r["games"] == []
 
     r = parse_intent_rules("سیستم برای رندر ۱۵۰ میلیون")
-    assert r["apps"] == ["render-cpu"]  # decision §13: bare «رندر» -> CPU render
+    assert r["apps"] == ["render-cpu"]  # product decision: bare «رندر» -> CPU render
 
     r = parse_intent_rules("برای فتوشاپ و موشن گرافیک ۹۰ میلیون")
     assert r["apps"] == ["design", "motion"]

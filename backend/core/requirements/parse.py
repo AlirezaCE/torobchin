@@ -6,7 +6,7 @@ that regex only knows 4-digit models of current cards, while Steam
 Extending the shared matcher could break eval_matching; this parser owns its
 own patterns.
 
-Tier assignment (plan §7.4): perf = rec_gpu_perf (or min_gpu_perf × 1.6);
+Tier assignment: perf = rec_gpu_perf (or min_gpu_perf × 1.6);
 tier = first tier whose maxRecPerf is ABOVE perf; the last tier has no cap.
 """
 import html as html_mod
@@ -32,7 +32,7 @@ _VEGA_RE = re.compile(r"\bvega\s*(\d+)\b", re.I)
 _ARC_RE = re.compile(r"\barc\s*a(\d{3})\b", re.I)
 _GB_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(gb|gib)\b", re.I)
 
-# ×1.6 lifts a "Minimum" GPU to roughly a "Recommended" one (plan §7.3).
+# ×1.6 lifts a "Minimum" GPU to roughly a "Recommended" one.
 MINIMUM_FACTOR = 1.6
 
 

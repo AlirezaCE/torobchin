@@ -1,4 +1,4 @@
-"""Software-workload scoring (plan §8.3).
+"""Software-workload scoring.
 
 App score uses the Amdahl-style harmonic form so a weak part is properly
 penalized (it shows up as the limiter) instead of being averaged away:

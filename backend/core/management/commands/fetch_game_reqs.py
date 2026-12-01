@@ -1,4 +1,4 @@
-"""Offline crawl of Steam game requirements into GameProfile (plan §7.2).
+"""Offline crawl of Steam game requirements into GameProfile.
 
     py -3.14 backend/manage.py fetch_game_reqs
     py -3.14 backend/manage.py fetch_game_reqs --appid 578080

@@ -33,8 +33,7 @@ chart has a point every day even while the price stands still.
 
 Exit code: 0 = done; 4 (FAILED_EXIT_CODE) = the run finished and wrote what it
 found, but more than --max-failed searches (default 5) still failed after the
-retries — backend/scripts/refresh_prices.ps1 and the `prices` service log it
-and still prune; 5 (LOCKED_EXIT_CODE) = another run holds the run lock, this
+retries — the `prices` service logs it and still prunes; 5 (LOCKED_EXIT_CODE) = another run holds the run lock, this
 one did nothing (no Torob request, no PriceRun row); 1 = crashed;
 143 = stopped by SIGTERM.
 
@@ -524,7 +523,7 @@ class Command(BaseCommand):
                 # checked before any Torob request: two runs from one IP get throttled
                 raise CommandError(
                     "ANOTHER RUN IS IN PROGRESS: torob_prices already holds the run lock "
-                    "(prices service, scripts/refresh_prices.ps1 or a manual run) — nothing was fetched",
+                    "(prices service or a manual run) — nothing was fetched",
                     returncode=LOCKED_EXIT_CODE,
                 )
             self._stats = {"searches": 0, "failed": 0, "missed": 0, "created": 0, "updated": 0, "pruned": 0, "note": ""}

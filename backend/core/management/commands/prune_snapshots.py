@@ -11,8 +11,8 @@
 No catalog-version bump: snapshots are not part of the cached catalog (the
 part page reads its history straight from the table).
 
-`--dry-run` only prints what would be deleted. Run by
-backend/scripts/refresh_prices.ps1 after a successful torob_prices.
+`--dry-run` only prints what would be deleted. Run by the `prices` service
+after a successful torob_prices.
 """
 from datetime import timedelta
 

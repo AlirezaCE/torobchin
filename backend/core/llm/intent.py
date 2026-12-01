@@ -1,7 +1,7 @@
 """Port of src/lib/llm/intent.ts — the system prompt is BUILT FROM DATA
 (games.json + game-tiers.json + apps.json) and rebuilt whenever one of those
 files changes, so adding a game or a tier needs no prompt edit and no restart.
-Unknown ids in the answer are dropped, never fatal (plan §6.2)."""
+Unknown ids in the answer are dropped, never fatal."""
 import copy
 import hashlib
 import logging

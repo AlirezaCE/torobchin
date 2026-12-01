@@ -30,7 +30,7 @@ class GpuChip(models.Model):
     vram_gb = models.IntegerField()
     board_power_w = models.IntegerField()
     perf_index = models.FloatField()
-    # GPU compute/render index (Blender-class), RTX 4060 = 100; PLACEHOLDER until §14 data lands
+    # GPU compute/render index (Blender Open Data, Cycles), RTX 4060 = 100
     compute_index = models.FloatField(null=True, blank=True)
     default_length_mm = models.IntegerField()
     msrp_usd = models.IntegerField()
@@ -50,7 +50,7 @@ class CpuModel(models.Model):
     memory_support = models.CharField(max_length=50)
     power_w = models.IntegerField()
     gaming_index = models.FloatField()
-    # Cinebench-class indices, i5-12400F = 100; PLACEHOLDER until §14 data lands
+    # Cinebench 2024 single/multi indices, i5-12400F = 100
     single_index = models.FloatField(null=True, blank=True)
     multi_index = models.FloatField(null=True, blank=True)
     cores = models.IntegerField(null=True, blank=True)
@@ -268,7 +268,7 @@ class UnknownGameTitle(models.Model):
     """Counter of LLM unknown-titles that could NOT be resolved via Steam and
     fell back to a tier guess — so frequent ones can be curated by hand. Only
     the (LLM-validated, English) title and a count are stored: no IP, no raw
-    user text (plan §11 phase 3)."""
+    user text."""
 
     title = models.CharField(max_length=120, primary_key=True)
     count = models.IntegerField(default=1)

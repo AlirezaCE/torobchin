@@ -1,4 +1,4 @@
-"""Phase-2 scoring (plan §8.3): reference system = 100 for every profile,
+"""Workload scoring: reference system = 100 for every profile,
 weights sum to 1, limiter, vendor factor, quicksync label, GPU index choice and
 floor, game anchor. Expectations are derived from each profile's own fields, so the
 formula is tested independently of the current data values."""

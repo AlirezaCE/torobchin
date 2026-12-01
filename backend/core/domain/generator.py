@@ -1,11 +1,11 @@
 """Port of src/lib/domain/generator.ts + phase-2 workload constraints/scoring.
 
-Hard constraints (plan §8.2): ram_min covers the request (ram32/ramGb) and the
+Hard constraints: ram_min covers the request (ram32/ramGb) and the
 apps' minimum ram plus steam games' recommended ram (capped at 32); vram_min
 and ssd_min come from the apps only (games keep the soft ×0.8 penalty);
 gpuVendor mode "require" removes other vendors entirely.
 
-Scoring (plan §8.3): games-only builds keep the exact old mean-FPS score.
+Scoring: games-only builds keep the exact old mean-FPS score.
 When at least one app is selected the build score is the mean of Amdahl app
 scores and 100-anchored game scores (scoreKind "index").
 
@@ -27,7 +27,7 @@ from core.domain.workload_score import app_score, game_score
 
 
 def hard_constraints(req: dict, games: list, apps: list, daily: bool = False) -> dict:
-    """The request's hard limits (plan §8.2) — shared with the swap-a-part
+    """The request's hard limits — shared with the swap-a-part
     endpoints (core.domain.custom) so a swapped build keeps them."""
     if daily:
         return {

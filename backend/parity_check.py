@@ -85,7 +85,7 @@ def canon(data) -> str:
 
 def _no_regression(baseline_row, current_row, idx: int) -> list[str]:
     """Catalog additions (new CPUs/ram) legitimately change picks — what must
-    NOT happen is games-only results getting WORSE (plan §11 phase 2)."""
+    NOT happen is games-only results getting WORSE."""
     problems = []
     old, new = baseline_row, current_row
     old_cards = {c["id"]: c for c in old.get("cards", [])}
