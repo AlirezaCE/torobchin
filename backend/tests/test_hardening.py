@@ -315,7 +315,8 @@ def test_catalog_version_bump_rebuilds_other_workers(seeded):
     assert catalog_mod.get_catalog() is first  # cached
     # another worker (torob_prices / seed / admin) bumped the shared version
     SharedCounter.objects.update_or_create(key=catalog_mod.VERSION_KEY, defaults={"n": 12345, "expires": None})
-    catalog_mod._cache["checked"] = 0.0  # pretend the check interval passed
+    # pretend the check interval passed (relative to now: monotonic() starts at boot)
+    catalog_mod._cache["checked"] = time.monotonic() - catalog_mod.VERSION_CHECK_S - 1
     second = catalog_mod.get_catalog()
     assert second is not first
     assert catalog_mod.get_catalog() is second
@@ -323,7 +324,9 @@ def test_catalog_version_bump_rebuilds_other_workers(seeded):
 
 def test_catalog_rebuild_does_not_block_other_threads(seeded):
     first = catalog_mod.get_catalog()
-    catalog_mod._cache["at"] = 0.0  # expired
+    # expired, relative to now: monotonic() counts from boot, so on a freshly booted
+    # machine (a CI runner) 0.0 can still be inside the TTL
+    catalog_mod._cache["at"] = time.monotonic() - catalog_mod._cache["ttl"] - 1
     assert catalog_mod._cache_lock.acquire(blocking=False)  # "another thread is rebuilding"
     try:
         assert catalog_mod.get_catalog() is first  # served the previous catalog at once

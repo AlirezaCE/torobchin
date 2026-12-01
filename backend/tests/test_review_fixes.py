@@ -1,5 +1,6 @@
 """Review fixes A1-A8 and performance changes B2-B4, B6-B8 (2026-11-28)."""
 import io
+import time
 from datetime import datetime, timedelta, timezone as dt_timezone
 
 import pytest
@@ -438,7 +439,7 @@ def test_version_bump_lives_in_the_counter_table_and_invalidates(seeded):
     assert second is not first and second["gen"] > first["gen"]
     # another worker's bump is seen after the check interval
     SharedCounter.objects.filter(key=catalog_mod.VERSION_KEY).update(n=before + 50)
-    catalog_mod._cache["checked"] = 0.0
+    catalog_mod._cache["checked"] = time.monotonic() - catalog_mod.VERSION_CHECK_S - 1  # monotonic() starts at boot
     assert catalog_mod.get_catalog() is not second
 
 
