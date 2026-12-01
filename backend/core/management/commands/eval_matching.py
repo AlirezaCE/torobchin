@@ -32,32 +32,36 @@ class Command(BaseCommand):
             expected = row["expected"]
             cat = detect_category(row["title"])
             ok = cat == expected["category"]
-            if ok and expected.get("chipId"):
+            # "chipId"/"cpuId": null = a model that is NOT in the catalog (e.g. RX 6600 XT
+            # next to RX 6600): the title must not resolve to any catalog id.
+            got_id = None
+            if ok and "chipId" in expected:
                 parsed = extract_gpu(t)
                 chip = resolve_gpu_chip(parsed, chips) if parsed else None
-                ok = chip is not None and chip["id"] == expected["chipId"]
-            if ok and expected.get("cpuId"):
+                got_id = chip["id"] if chip else None
+                ok = got_id == expected["chipId"]
+            if ok and "cpuId" in expected:
                 parsed = extract_cpu(t, cpus)
-                ok = parsed is not None and parsed["cpuId"] == expected["cpuId"]
+                got_id = parsed["cpuId"] if parsed else None
+                ok = got_id == expected["cpuId"]
             if not ok and use_llm:
                 from core.llm.extract import llm_extract
 
                 res = llm_extract(row["title"])
                 if res and res["category"] == expected["category"]:
                     ok = True
-                    if expected.get("chipId"):
-                        ok = res["chipId"] == expected["chipId"]
-                    if ok and expected.get("cpuId"):
-                        ok = res["cpuId"] == expected["cpuId"]
+                    if "chipId" in expected:
+                        ok = res.get("chipId") == expected["chipId"]
+                    if ok and "cpuId" in expected:
+                        ok = res.get("cpuId") == expected["cpuId"]
             stat = per_category.setdefault(expected["category"], {"total": 0, "correct": 0})
             stat["total"] += 1
             if ok:
                 correct += 1
                 stat["correct"] += 1
             else:
-                failures.append(
-                    f"{row['title']} → got {cat}, expected {expected['category']} {expected.get('chipId') or expected.get('cpuId') or ''}"
-                )
+                want = expected.get("chipId", expected.get("cpuId", ""))
+                failures.append(f"{row['title']} → got {cat} {got_id or ''}, expected {expected['category']} {want}")
             per_category[expected["category"]] = stat
 
         n = len(labeled)

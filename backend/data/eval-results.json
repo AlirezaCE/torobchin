@@ -1,18 +1,20 @@
 {
   "matching": {
     "accuracy": 100.0,
-    "n": 12,
-    "date": "2026-11-24",
+    "n": 214,
+    "date": "2026-12-01",
     "method": "rules"
   },
   "workloads": {
-    "mape": 6.5,
-    "n": 54,
-    "date": "2026-11-28"
+    "mape": 6.6,
+    "n": 46,
+    "referenceExcluded": 7,
+    "date": "2026-12-01"
   },
   "fps": {
-    "mape": 0.2,
-    "n": 3,
-    "date": "2026-11-24"
+    "mape": 7.3,
+    "n": 21,
+    "calibrationExcluded": 3,
+    "date": "2026-12-01"
   }
 }

@@ -1,12 +1,13 @@
 """Phase-3 eval: MAPE of the workload (app) score model against
-data/workload-validation.json (plan §11 phase 3).
+data/workload-validation.json.
 
 Rows: {"appId", "gpuChipId", "cpuId", "measuredScore"} where measuredScore is
 a real benchmark result (PugetBench / Blender Open Data) normalized so the
-reference system (i5-12400F + RTX 4060) = 100. The seeded file carries only
-the seven reference rows (100 by construction); add real rows as §14 data
-lands. The command also verifies the reference anchor from the live data
-files — every profile must score exactly 100 on the reference system.
+reference system (i5-12400F + RTX 4060) = 100. The seven reference rows are
+100 by construction, so they are checked by the anchor test below and NOT
+counted in the error; the MAPE covers the other systems only. The command
+also verifies the reference anchor from the live data files — every profile
+must score exactly 100 on the reference system.
 """
 import json
 from datetime import datetime, timezone
@@ -48,6 +49,7 @@ class Command(BaseCommand):
         self.stdout.write("app\tgpu\tcpu\tpred\tmeasured\terror%")
         ape_sum = 0.0
         n = 0
+        reference = 0
         for row in rows:
             app = profiles.get(row["appId"])
             gpu = chips.get(row["gpuChipId"])
@@ -57,17 +59,21 @@ class Command(BaseCommand):
                 continue
             pred = app_score(app, gpu, cpu)["score"]
             ape = abs(pred - row["measuredScore"]) / row["measuredScore"]
-            ape_sum += ape
-            n += 1
+            is_reference = row["gpuChipId"] == "rtx-4060" and row["cpuId"] == "i5-12400f"
+            if is_reference:
+                reference += 1
+            else:
+                ape_sum += ape
+                n += 1
             self.stdout.write(
                 f"{row['appId']}\t{row['gpuChipId']}\t{row['cpuId']}\t{round(pred, 1)}\t{row['measuredScore']}\t{ape * 100:.1f}"
+                + ("\t(reference, not counted)" if is_reference else "")
             )
         mape = js_round((ape_sum / n) * 1000) / 10 if n else None
         if mape is None:
-            self.stdout.write("no validation rows found — add real benchmarks to data/workload-validation.json")
+            self.stdout.write("only reference rows so far — add real benchmarks to data/workload-validation.json")
             return
-        self.stdout.write(f"\nworkload MAPE: {mape}% on {n} rows")
-        self.stdout.write("(only reference rows so far — the number is a sanity check, not real accuracy)" if n <= 7 else "")
+        self.stdout.write(f"\nworkload MAPE: {mape}% on {n} rows ({reference} reference rows excluded)")
 
         eval_path = data_path("eval-results.json")
         try:
@@ -77,6 +83,7 @@ class Command(BaseCommand):
         eval_results["workloads"] = {
             "mape": mape,
             "n": n,
+            "referenceExcluded": reference,
             "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         }
         eval_path.write_text(json.dumps(eval_results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

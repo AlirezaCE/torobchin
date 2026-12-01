@@ -5,7 +5,10 @@ from core.matching.extract import AMD_RE, CAPACITY_GB_RE, CHIPSET_RE, GPU_RE, IN
 from core.normalize import normalize_text, tokens
 
 EXCLUDED = re.compile(
-    r"(کابل|cable|رایزر|riser|براکت|bracket|خمیر|thermal paste|پد حرارتی|استیکر|sticker|کاور|لپ ?تاپ|laptop|نوت ?بوک|notebook|کنسول|console|کیس اسمبل|سیستم اسمبل|اسمبل شده|all in one|آل این وان|باندل|bundle|water ?block|واتر ?بلاک|backplate|بک ?پلیت)"
+    r"(کابل|cable|رایزر|riser|براکت|bracket|خمیر|thermal paste|پد حرارتی|استیکر|sticker|کاور|لپ ?تاپ|laptop|نوت ?بوک|notebook|کنسول|console|کیس اسمبل|سیستم اسمبل|اسمبل شده|all in one|آل این وان|باندل|bundle|water ?block|واتر ?بلاک|backplate|بک ?پلیت"
+    # spare fans sold for a graphics card, and pre-built desktops that name their GPU
+    # (both seen in real Torob results for "RX 6600"; data/labeled-titles.json)
+    r"|فن کارت گرافیک|gpu fan|کامپیوتر دسکتاپ|desktop pc)"
 )
 
 _DDR_RE = re.compile(r"ddr ?[45]")
